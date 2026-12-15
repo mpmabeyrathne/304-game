@@ -75,7 +75,24 @@ jobs:
             exit 1
           fi
 
-          DEPLOY_COMMAND='set -e; runuser -u ssm-user -- bash -lc "cd /opt/304-game && git fetch origin dev && git reset --hard origin/dev && pnpm install --frozen-lockfile && pnpm --filter @304/game-engine test && pnpm --filter @304/game-engine typecheck && pnpm --filter @304/web build"; apt-get update -y; apt-get install -y nginx; install -d -m 755 /var/www/html; cp -a /opt/304-game/apps/web/dist/. /var/www/html/; systemctl enable --now nginx'
+          DEPLOY_COMMAND='set -e; runuser -u ssm-user -- bash -lc "cd /opt/304-game && git fetch origin dev && git reset --hard origin/dev && pnpm install --frozen-lockfile && pnpm --filter @304/game-engine test && pnpm --filter @304/game-engine typecheck && pnpm --filter @304/server test && pnpm --filter @304/server typecheck && pnpm --filter @304/web build"; apt-get update -y; apt-get install -y nginx; install -d -m 755 /var/www/html; cp -a /opt/304-game/apps/web/dist/. /var/www/html/; install -m 644 /opt/304-game/deploy/nginx/304-game.conf /etc/nginx/sites-available/304-game; ln -sfn /etc/nginx/sites-available/304-game /etc/nginx/sites-enabled/default; nginx -t; cat > /etc/systemd/system/304-game-server.service <<EOF
+[Unit]
+Description=Sri Lankan 304 room server
+After=network.target
+[Service]
+Type=simple
+User=ssm-user
+WorkingDirectory=/opt/304-game/apps/server
+ExecStart=/usr/bin/node /opt/304-game/apps/server/src/index.mjs
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=HOST=127.0.0.1
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload; systemctl enable --now 304-game-server; systemctl restart 304-game-server; systemctl enable --now nginx; systemctl reload nginx'
           PARAMETERS=$(jq -n --arg command "$DEPLOY_COMMAND" '{commands: [$command]}')
 
           COMMAND_ID=$(aws ssm send-command             --region "$AWS_REGION"             --instance-ids "$EC2_INSTANCE_ID"             --document-name "AWS-RunShellScript"             --comment "Deploy 304-game frontend from GitHub Actions"             --parameters "$PARAMETERS"             --query 'Command.CommandId'             --output text)
