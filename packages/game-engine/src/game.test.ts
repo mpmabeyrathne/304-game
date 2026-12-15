@@ -21,12 +21,13 @@ describe("304 staged dealing", () => {
     }
   });
 
-  it.each([4, 6] as const)("completes six cards per player for %i players", (playerCount) => {
+  it.each([4, 6] as const)("completes the deal for %i players", (playerCount) => {
     const deal = dealInitialCards(playerCount, createDeck());
     const hands = dealRemainingCards(deal);
+    const expectedCardsPerPlayer = playerCount === 4 ? 6 : 4;
 
     expect(hands).toHaveLength(playerCount);
-    expect(hands.every((hand) => hand.length === 6)).toBe(true);
+    expect(hands.every((hand) => hand.length === expectedCardsPerPlayer)).toBe(true);
     expect(hands.flat()).toHaveLength(24);
     expect(new Set(hands.flat().map((card) => card.id)).size).toBe(24);
   });
