@@ -1,0 +1,110 @@
+import { createServer } from "node:http";
+import { randomBytes, randomUUID } from "node:crypto";
+const PORT = Number(process.env.PORT || 3001);
+const HOST = process.env.HOST || "127.0.0.1";
+const rooms = new Map();
+const clients = new Map();
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function createCode() {
+  let code;
+  do { code = Array.from(randomBytes(6), (byte) => CODE_CHARS[byte % CODE_CHARS.length]).join(""); } while (rooms.has(code));
+  return code;
+}
+function publicRoom(room) {
+  return { code: room.code, playerCount: room.playerCount, hostPlayerId: room.hostPlayerId, players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost })) };
+}
+function publish(room) {
+  const payload = `event: room\ndata: ${JSON.stringify(publicRoom(room))}\n\n`;
+  for (const response of clients.get(room.code) ?? []) response.write(payload);
+  room.updatedAt = Date.now();
+}
+function sendJson(response, status, value) {
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  response.end(JSON.stringify(value));
+}
+async function readBody(request) {
+  let raw = "";
+  for await (const chunk of request) { raw += chunk; if (raw.length > 10000) throw new Error("Request body is too large."); }
+  return raw ? JSON.parse(raw) : {};
+}
+function cleanName(value) { return typeof value === "string" ? value.trim().replace(/[<>\u0000-\u001f]/g, "").slice(0, 18) : ""; }
+function findRoom(code) {
+  const room = rooms.get(code.toUpperCase());
+  if (!room) throw Object.assign(new Error("Room not found. Check the code and try again."), { status: 404 });
+  return room;
+}
+function findPlayer(room, id) {
+  const player = room.players.find((entry) => entry.id === id);
+  if (!player) throw Object.assign(new Error("Player is no longer in this room. Please rejoin."), { status: 404 });
+  return player;
+}
+function removePlayer(room, playerId) {
+  room.players = room.players.filter((player) => player.id !== playerId);
+  if (!room.players.length) {
+    rooms.delete(room.code);
+    for (const response of clients.get(room.code) ?? []) response.end();
+    clients.delete(room.code);
+    return;
+  }
+  if (!room.players.some((player) => player.isHost)) {
+    room.players[0].isHost = true;
+    room.hostPlayerId = room.players[0].id;
+  }
+  publish(room);
+}
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  if (request.method === "GET" && path === "/api/health") return sendJson(response, 200, { status: "ok", rooms: rooms.size });
+  const eventsMatch = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/events$/i);
+  if (request.method === "GET" && eventsMatch) {
+    let room;
+    try { room = findRoom(eventsMatch[1]); } catch (error) { return sendJson(response, error.status || 500, { error: error.message }); }
+    response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+    response.write(`event: room\ndata: ${JSON.stringify(publicRoom(room))}\n\n`);
+    if (!clients.has(room.code)) clients.set(room.code, new Set());
+    clients.get(room.code).add(response);
+    const heartbeat = setInterval(() => response.write(": keep-alive\n\n"), 20000);
+    request.on("close", () => { clearInterval(heartbeat); const listeners = clients.get(room.code); listeners?.delete(response); if (listeners?.size === 0) clients.delete(room.code); });
+    return;
+  }
+  try {
+    const body = await readBody(request);
+    if (request.method === "POST" && path === "/api/rooms") {
+      const name = cleanName(body.name), playerCount = Number(body.playerCount);
+      if (!name) return sendJson(response, 400, { error: "Enter a display name before creating a room." });
+      if (playerCount !== 4 && playerCount !== 6) return sendJson(response, 400, { error: "A room must have 4 or 6 players." });
+      const code = createCode(), playerId = randomUUID();
+      const room = { code, playerCount, hostPlayerId: playerId, players: [{ id: playerId, name, team: 0, ready: false, isHost: true }], updatedAt: Date.now() };
+      rooms.set(code, room); publish(room);
+      return sendJson(response, 201, { room: publicRoom(room), playerId });
+    }
+    const join = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/join$/i);
+    if (request.method === "POST" && join) {
+      const room = findRoom(join[1]), name = cleanName(body.name);
+      if (!name) return sendJson(response, 400, { error: "Enter a display name before joining." });
+      if (room.players.length >= room.playerCount) return sendJson(response, 409, { error: "This room is full." });
+      if (room.players.some((player) => player.name.toLowerCase() === name.toLowerCase())) return sendJson(response, 409, { error: "That display name is already in this room." });
+      const playerId = randomUUID();
+      room.players.push({ id: playerId, name, team: room.players.length % 2, ready: false, isHost: false });
+      publish(room);
+      return sendJson(response, 201, { room: publicRoom(room), playerId });
+    }
+    const ready = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/ready$/i);
+    if (request.method === "POST" && ready) {
+      const room = findRoom(ready[1]), player = findPlayer(room, body.playerId);
+      player.ready = Boolean(body.ready); publish(room);
+      return sendJson(response, 200, { room: publicRoom(room) });
+    }
+    const leave = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/leave$/i);
+    if (request.method === "POST" && leave) {
+      const room = findRoom(leave[1]); findPlayer(room, body.playerId); removePlayer(room, body.playerId);
+      return sendJson(response, 200, { ok: true });
+    }
+    return sendJson(response, 404, { error: "Endpoint not found." });
+  } catch (error) {
+    return sendJson(response, error.status || (error instanceof SyntaxError ? 400 : 500), { error: error.message || "Internal server error." });
+  }
+});
+setInterval(() => { const expiry = Date.now() - 2 * 60 * 60 * 1000; for (const room of rooms.values()) if (room.updatedAt < expiry) removePlayer(room, room.hostPlayerId); }, 10 * 60 * 1000).unref();
+server.listen(PORT, HOST, () => console.log(`304 room server listening on http://${HOST}:${PORT}`));
