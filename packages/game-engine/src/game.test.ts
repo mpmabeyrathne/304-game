@@ -11,12 +11,14 @@ describe("304 staged dealing", () => {
     expect(deal.hands).toHaveLength(playerCount);
     expect(deal.hands.every((hand) => hand.length === expectedCards)).toBe(true);
     expect(deal.remainingDeck).toHaveLength(24 - playerCount * expectedCards);
-    expect(deal.hands.flat().map((card) => card.id)).toEqual(
-      deck.slice(0, playerCount * expectedCards).filter((_, index) => {
-        const round = Math.floor(index / playerCount);
-        return round < expectedCards;
-      }).map((card) => card.id),
-    );
+
+    for (let player = 0; player < playerCount; player += 1) {
+      const expectedHand = Array.from(
+        { length: expectedCards },
+        (_, round) => deck[round * playerCount + player]!,
+      );
+      expect(deal.hands[player]).toEqual(expectedHand);
+    }
   });
 
   it.each([4, 6] as const)("completes six cards per player for %i players", (playerCount) => {
@@ -41,7 +43,7 @@ describe("304 staged dealing", () => {
   });
 
   it("rejects unsupported player counts", () => {
-    expect(() => dealInitialCards(5 as 4, createDeck())).toThrow(/4 or 6/);
+    expect(() => dealInitialCards(5 as unknown as 4, createDeck())).toThrow(/4 or 6/);
   });
 
   it("rejects a deck with duplicate cards", () => {
