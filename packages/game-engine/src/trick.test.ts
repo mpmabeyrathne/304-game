@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDeck } from "./deck.js";
-import { createTrickState, playCard, resolveTrick } from "./trick.js";
+import { createTrickState, getTrickView, playCard, resolveTrick } from "./trick.js";
 
 function makeHands(playerCount: 4 | 6) {
   const deck = createDeck();
@@ -65,6 +65,30 @@ describe("304 trick play", () => {
     const selected = cannotFollowHands[0]!;
     const next = playCard(adjustedState, 1, selected.id);
     expect(next.plays[1]!.faceDown).toBe(true);
+  });
+
+  it("hides face-down card identities from other players", () => {
+    const hands = makeHands(4);
+    const first = hands[0]![0]!;
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const)
+      .find((suit) => suit !== first.suit)!;
+    const afterLead = playCard(
+      createTrickState(4, hands, trumpSuit, 0),
+      0,
+      first.id,
+    );
+    const playerOneCards = afterLead.hands[1]!.filter((card) => card.suit !== afterLead.leadSuit);
+    const adjusted = {
+      ...afterLead,
+      hands: afterLead.hands.map((hand, index) => index === 1 ? playerOneCards : hand),
+    };
+    const hiddenCard = playerOneCards.find((card) => card.suit !== trumpSuit)!;
+    const afterHiddenPlay = playCard(adjusted, 1, hiddenCard.id);
+
+    expect(getTrickView(afterHiddenPlay, 2).plays[1]!.card).toBeNull();
+    expect(getTrickView(afterHiddenPlay, 2).plays[1]!.faceDown).toBe(true);
+    expect(getTrickView(afterHiddenPlay, 1).plays[1]!.card?.id).toBe(hiddenCard.id);
+    expect(getTrickView(afterHiddenPlay, 2).trumpSuit).toBeNull();
   });
 
   it("reveals trump when a trump card is played", () => {
