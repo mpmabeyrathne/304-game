@@ -25,8 +25,9 @@ describe("304 bidding", () => {
     expect(state.consecutivePasses).toBe(0);
   });
 
-  it("accepts the maximum bid of 304", () => {
-    const state = placeBid(createBiddingState(4), 304);
+  it("accepts the maximum bid of 304, including after 300", () => {
+    let state = placeBid(createBiddingState(4), 300);
+    state = placeBid(state, 304);
     expect(state.highestBid?.amount).toBe(304);
   });
 
@@ -47,12 +48,13 @@ describe("304 bidding", () => {
 
   it("allows a player to bid after previously passing", () => {
     let state = createBiddingState(4);
-    state = passBid(state);
-    state = passBid(state);
-    state = passBid(state);
-    state = placeBid(state, 200);
+    state = passBid(state); // Player 0 passes.
+    state = placeBid(state, 200); // Player 1 bids.
+    state = passBid(state); // Player 2 passes.
+    state = passBid(state); // Player 3 passes.
+    state = placeBid(state, 210); // Player 0 gets another turn and raises.
 
-    expect(state.highestBid).toEqual({ playerIndex: 3, amount: 200 });
+    expect(state.highestBid).toEqual({ playerIndex: 0, amount: 210 });
     expect(state.status).toBe("active");
     expect(state.consecutivePasses).toBe(0);
   });
