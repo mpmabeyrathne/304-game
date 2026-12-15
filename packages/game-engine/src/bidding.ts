@@ -65,7 +65,7 @@ export function placeBid(state: BiddingState, amount: number): BiddingState {
     throw new RangeError("Bid must be 200–304 in increments of 10 (304 is allowed).");
   }
 
-  if (state.highestBid && amount < state.highestBid.amount + BID_INCREMENT) {
+  if (state.highestBid && amount !== MAXIMUM_BID && amount < state.highestBid.amount + BID_INCREMENT) {
     throw new RangeError("A bid must be at least 10 higher than the current highest bid.");
   }
 
