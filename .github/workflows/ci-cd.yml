@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   ci:
-    name: Test and typecheck
+    name: Test and build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,8 +44,11 @@ jobs:
       - name: TypeScript check
         run: pnpm --filter @304/game-engine typecheck
 
+      - name: Build web frontend
+        run: pnpm --filter @304/web build
+
   deploy-dev:
-    name: Deploy source to EC2 dev server
+    name: Deploy frontend to EC2 dev server
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
@@ -72,46 +75,25 @@ jobs:
             exit 1
           fi
 
-          DEPLOY_COMMAND='set -e; runuser -u ssm-user -- bash -lc "cd /opt/304-game && git fetch origin dev && git reset --hard origin/dev && pnpm install --frozen-lockfile && pnpm --filter @304/game-engine test && pnpm --filter @304/game-engine typecheck"; apt-get update -y; apt-get install -y nginx; install -m 644 /opt/304-game/apps/web/index.html /var/www/html/index.html; systemctl enable --now nginx'
+          DEPLOY_COMMAND='set -e; runuser -u ssm-user -- bash -lc "cd /opt/304-game && git fetch origin dev && git reset --hard origin/dev && pnpm install --frozen-lockfile && pnpm --filter @304/game-engine test && pnpm --filter @304/game-engine typecheck && pnpm --filter @304/web build"; apt-get update -y; apt-get install -y nginx; install -d -m 755 /var/www/html; cp -a /opt/304-game/apps/web/dist/. /var/www/html/; systemctl enable --now nginx'
           PARAMETERS=$(jq -n --arg command "$DEPLOY_COMMAND" '{commands: [$command]}')
 
-          COMMAND_ID=$(aws ssm send-command \
-            --region "$AWS_REGION" \
-            --instance-ids "$EC2_INSTANCE_ID" \
-            --document-name "AWS-RunShellScript" \
-            --comment "Deploy 304-game dev from GitHub Actions" \
-            --parameters "$PARAMETERS" \
-            --query 'Command.CommandId' \
-            --output text)
+          COMMAND_ID=$(aws ssm send-command             --region "$AWS_REGION"             --instance-ids "$EC2_INSTANCE_ID"             --document-name "AWS-RunShellScript"             --comment "Deploy 304-game frontend from GitHub Actions"             --parameters "$PARAMETERS"             --query 'Command.CommandId'             --output text)
 
           echo "SSM command: $COMMAND_ID"
 
           for attempt in $(seq 1 60); do
-            STATUS=$(aws ssm get-command-invocation \
-              --region "$AWS_REGION" \
-              --command-id "$COMMAND_ID" \
-              --instance-id "$EC2_INSTANCE_ID" \
-              --query 'Status' \
-              --output text 2>/dev/null || true)
+            STATUS=$(aws ssm get-command-invocation               --region "$AWS_REGION"               --command-id "$COMMAND_ID"               --instance-id "$EC2_INSTANCE_ID"               --query 'Status'               --output text 2>/dev/null || true)
 
             echo "Deployment status: ${STATUS:-Pending}"
 
             case "$STATUS" in
               Success)
-                aws ssm get-command-invocation \
-                  --region "$AWS_REGION" \
-                  --command-id "$COMMAND_ID" \
-                  --instance-id "$EC2_INSTANCE_ID" \
-                  --query 'StandardOutputContent' \
-                  --output text
+                aws ssm get-command-invocation                   --region "$AWS_REGION"                   --command-id "$COMMAND_ID"                   --instance-id "$EC2_INSTANCE_ID"                   --query 'StandardOutputContent'                   --output text
                 exit 0
                 ;;
               Failed|TimedOut|Cancelled|Undeliverable|Terminated)
-                aws ssm get-command-invocation \
-                  --region "$AWS_REGION" \
-                  --command-id "$COMMAND_ID" \
-                  --instance-id "$EC2_INSTANCE_ID" \
-                  --output json
+                aws ssm get-command-invocation                   --region "$AWS_REGION"                   --command-id "$COMMAND_ID"                   --instance-id "$EC2_INSTANCE_ID"                   --output json
                 exit 1
                 ;;
             esac
