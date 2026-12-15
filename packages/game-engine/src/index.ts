@@ -25,3 +25,6 @@ export type { Bid, BiddingState, BiddingStatus } from "./bidding.js";
 
 export { selectTrumpAndCompleteDeal } from "./round.js";
 export type { CompletedRound } from "./round.js";
+
+export { createTrickState, playCard, resolveTrick } from "./trick.js";
+export type { PlayedCard, TrickResult, TrickState } from "./trick.js";
