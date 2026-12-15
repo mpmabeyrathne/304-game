@@ -22,3 +22,6 @@ export {
   placeBid,
 } from "./bidding.js";
 export type { Bid, BiddingState, BiddingStatus } from "./bidding.js";
+
+export { selectTrumpAndCompleteDeal } from "./round.js";
+export type { CompletedRound } from "./round.js";
