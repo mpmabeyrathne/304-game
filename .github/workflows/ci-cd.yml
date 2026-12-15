@@ -72,7 +72,7 @@ jobs:
             exit 1
           fi
 
-          DEPLOY_COMMAND='runuser -u ssm-user -- bash -lc "cd /opt/304-game && git fetch origin dev && git reset --hard origin/dev && pnpm install --frozen-lockfile && pnpm --filter @304/game-engine test && pnpm --filter @304/game-engine typecheck"'
+          DEPLOY_COMMAND='set -e; runuser -u ssm-user -- bash -lc "cd /opt/304-game && git fetch origin dev && git reset --hard origin/dev && pnpm install --frozen-lockfile && pnpm --filter @304/game-engine test && pnpm --filter @304/game-engine typecheck"; apt-get update -y; apt-get install -y nginx; install -m 644 /opt/304-game/apps/web/index.html /var/www/html/index.html; systemctl enable --now nginx'
           PARAMETERS=$(jq -n --arg command "$DEPLOY_COMMAND" '{commands: [$command]}')
 
           COMMAND_ID=$(aws ssm send-command \
