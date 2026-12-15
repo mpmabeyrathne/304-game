@@ -24,6 +24,8 @@ export interface TrickResult {
   readonly winningCard: Card;
   readonly leadSuit: Suit;
   readonly trumpSuit: Suit;
+  /** All cards played in this trick, retained for round scoring. */
+  readonly plays: readonly PlayedCard[];
 }
 
 /** Starts a trick. The leader is normally the dealer's right for trick one,
@@ -137,5 +139,6 @@ export function resolveTrick(state: TrickState): TrickResult {
     winningCard: winningPlay.card,
     leadSuit: state.leadSuit,
     trumpSuit: state.trumpSuit,
+    plays: state.plays,
   };
 }
