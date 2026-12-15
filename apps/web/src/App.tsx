@@ -1,93 +1,161 @@
-const features = [
-  {
-    number: "01",
-    title: "Classic 304 rules",
-    description: "Play with the familiar Sri Lankan 304 card rules and the 304-point scoring system.",
-  },
-  {
-    number: "02",
-    title: "Play as a team",
-    description: "Bring your friends together for a 4-player or 6-player team match.",
-  },
-  {
-    number: "03",
-    title: "Your table, your game",
-    description: "Create a private room, invite friends with a room code, and take your seat.",
-  },
-];
+import { useMemo, useState } from "react";
+
+type Screen = "home" | "create" | "join" | "lobby";
+type Player = { id: string; name: string; team: 0 | 1; isYou?: boolean; ready?: boolean };
+
+const makeRoomCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
 function App() {
+  const [screen, setScreen] = useState<Screen>("home");
+  const [playerName, setPlayerName] = useState("");
+  const [roomCodeInput, setRoomCodeInput] = useState("");
+  const [roomCode, setRoomCode] = useState("");
+  const [playerCount, setPlayerCount] = useState<4 | 6>(4);
+  const [isHost, setIsHost] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const seats = useMemo(() => Array.from({ length: playerCount }, (_, index) => index), [playerCount]);
+  const displayName = playerName.trim() || "You";
+
+  function createRoom() {
+    setRoomCode(makeRoomCode());
+    setIsHost(true);
+    setIsReady(false);
+    setScreen("lobby");
+  }
+
+  function joinRoom() {
+    const code = roomCodeInput.trim().toUpperCase();
+    if (code.length !== 6) return;
+    setRoomCode(code);
+    setIsHost(false);
+    setIsReady(false);
+    setScreen("lobby");
+  }
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(roomCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  function leaveRoom() {
+    setScreen("home");
+    setRoomCode("");
+    setIsReady(false);
+  }
+
+  const localPlayers: Player[] = [{ id: "you", name: displayName, team: 0, isYou: true, ready: isReady }];
+
   return (
     <main>
       <nav className="nav shell" aria-label="Main navigation">
-        <a className="brand" href="#home" aria-label="Sri Lankan 304 home">
+        <button className="brand brand-button" onClick={leaveRoom} aria-label="Sri Lankan 304 home">
           <span className="brand-mark">304</span>
           <span>SRI LANKAN <strong>304</strong></span>
-        </a>
-        <a className="nav-link" href="#about">About the game <span aria-hidden="true">↗</span></a>
+        </button>
+        <button className="nav-link" onClick={() => setScreen("home")}>Home <span aria-hidden="true">↗</span></button>
       </nav>
 
-      <section className="hero shell" id="home">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="live-dot" /> A SRI LANKAN CLASSIC, REIMAGINED</div>
-          <h1>Four suits.<br />One team.<br /><span>304 points.</span></h1>
-          <p className="hero-description">
-            The card game you know and love is coming online. Gather your team,
-            call your bid, choose your trump, and play for 304.
-          </p>
-          <div className="hero-actions">
-            <a className="primary-button" href="#about">Discover the game <span aria-hidden="true">→</span></a>
-            <span className="coming-soon">ONLINE MULTIPLAYER · COMING SOON</span>
-          </div>
-          <div className="hero-meta">
-            <div><strong>04 / 06</strong><span>PLAYER MATCHES</span></div>
-            <i />
-            <div><strong>304</strong><span>TOTAL POINTS</span></div>
-            <i />
-            <div><strong>2 TEAMS</strong><span>ONE WINNER</span></div>
-          </div>
-        </div>
-
-        <div className="table-art" aria-label="Illustration of playing cards on a green card table">
-          <div className="table-glow" />
-          <div className="table-ring ring-one" />
-          <div className="table-ring ring-two" />
-          <div className="table-label">THE GAME IS ON</div>
-          <div className="playing-card card-back"><span>304</span><small>SRI LANKAN</small></div>
-          <div className="playing-card card-left"><span className="red-suit">♥</span><b>J</b><small>JACK</small></div>
-          <div className="playing-card card-right"><span>♠</span><b>9</b><small>NINE</small></div>
-          <div className="playing-card card-front"><span className="red-suit">♦</span><b>A</b><small>ACE</small></div>
-          <div className="table-caption"><span />  THE NEXT HAND STARTS HERE</div>
-        </div>
-      </section>
-
-      <section className="features-section" id="about">
-        <div className="shell">
-          <div className="section-heading">
-            <div>
-              <div className="eyebrow">MADE FOR THE 304 COMMUNITY</div>
-              <h2>Same game. <span>New table.</span></h2>
+      {screen === "home" && (
+        <>
+          <section className="hero shell" id="home">
+            <div className="hero-copy">
+              <div className="eyebrow"><span className="live-dot" /> A SRI LANKAN CLASSIC, REIMAGINED</div>
+              <h1>Four suits.<br />One team.<br /><span>304 points.</span></h1>
+              <p className="hero-description">The card game you know and love is coming online. Gather your team, call your bid, choose your trump, and play for 304.</p>
+              <div className="hero-actions">
+                <button className="primary-button" onClick={() => setScreen("create")}>Play now <span aria-hidden="true">→</span></button>
+                <button className="secondary-button" onClick={() => setScreen("join")}>Join a room</button>
+              </div>
+              <div className="hero-meta">
+                <div><strong>04 / 06</strong><span>PLAYER MATCHES</span></div><i />
+                <div><strong>304</strong><span>TOTAL POINTS</span></div><i />
+                <div><strong>2 TEAMS</strong><span>ONE WINNER</span></div>
+              </div>
             </div>
-            <p>Everything that makes 304 special, built for playing together online.</p>
-          </div>
-          <div className="feature-grid">
-            {features.map((feature) => (
-              <article className="feature-card" key={feature.number}>
-                <span className="feature-number">{feature.number}</span>
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
-                <span className="feature-arrow" aria-hidden="true">↗</span>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+            <div className="table-art" aria-label="Illustration of playing cards on a green card table">
+              <div className="table-glow" /><div className="table-ring ring-one" /><div className="table-ring ring-two" />
+              <div className="table-label">THE GAME IS ON</div>
+              <div className="playing-card card-back"><span>304</span><small>SRI LANKAN</small></div>
+              <div className="playing-card card-left"><span className="red-suit">♥</span><b>J</b><small>JACK</small></div>
+              <div className="playing-card card-right"><span>♠</span><b>9</b><small>NINE</small></div>
+              <div className="playing-card card-front"><span className="red-suit">♦</span><b>A</b><small>ACE</small></div>
+              <div className="table-caption"><span /> THE NEXT HAND STARTS HERE</div>
+            </div>
+          </section>
+          <section className="features-section" id="about">
+            <div className="shell">
+              <div className="section-heading"><div><div className="eyebrow">MADE FOR THE 304 COMMUNITY</div><h2>Same game. <span>New table.</span></h2></div><p>Everything that makes 304 special, built for playing together online.</p></div>
+              <div className="feature-grid">
+                <article className="feature-card"><span className="feature-number">01</span><h3>Classic 304 rules</h3><p>Play with the familiar Sri Lankan 304 card rules and the 304-point scoring system.</p><span className="feature-arrow">↗</span></article>
+                <article className="feature-card"><span className="feature-number">02</span><h3>Play as a team</h3><p>Bring your friends together for a 4-player or 6-player team match.</p><span className="feature-arrow">↗</span></article>
+                <article className="feature-card"><span className="feature-number">03</span><h3>Your table, your game</h3><p>Create a private room, invite friends with a room code, and take your seat.</p><span className="feature-arrow">↗</span></article>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
 
-      <footer className="footer shell">
-        <a className="brand footer-brand" href="#home"><span className="brand-mark">304</span><span>SRI LANKAN <strong>304</strong></span></a>
-        <span>Built with care for the 304 community.</span>
-        <span>© {new Date().getFullYear()} Sri Lankan 304</span>
-      </footer>
+      {screen === "create" && (
+        <section className="lobby-page shell">
+          <button className="back-link" onClick={() => setScreen("home")}>← Back to home</button>
+          <div className="lobby-heading"><div className="eyebrow">SET UP YOUR TABLE</div><h1>Create a <span>room.</span></h1><p>Choose your match size. You can invite your friends after creating the room.</p></div>
+          <div className="setup-card">
+            <label className="field-label" htmlFor="player-name">YOUR DISPLAY NAME</label>
+            <input id="player-name" className="text-input" maxLength={18} placeholder="Enter your name" value={playerName} onChange={(event) => setPlayerName(event.target.value)} />
+            <div className="field-label player-count-label">NUMBER OF PLAYERS</div>
+            <div className="choice-grid">
+              <button className={playerCount === 4 ? "choice-card selected" : "choice-card"} onClick={() => setPlayerCount(4)}><strong>4 Players</strong><span>2 teams · 2 players each</span></button>
+              <button className={playerCount === 6 ? "choice-card selected" : "choice-card"} onClick={() => setPlayerCount(6)}><strong>6 Players</strong><span>2 teams · 3 players each</span></button>
+            </div>
+            <button className="primary-button full-button" onClick={createRoom}>Create room <span>→</span></button>
+          </div>
+        </section>
+      )}
+
+      {screen === "join" && (
+        <section className="lobby-page shell">
+          <button className="back-link" onClick={() => setScreen("home")}>← Back to home</button>
+          <div className="lobby-heading"><div className="eyebrow">YOUR FRIENDS ARE WAITING</div><h1>Join a <span>room.</span></h1><p>Enter the six-character room code shared by the host.</p></div>
+          <div className="setup-card join-card">
+            <label className="field-label" htmlFor="join-name">YOUR DISPLAY NAME</label>
+            <input id="join-name" className="text-input" maxLength={18} placeholder="Enter your name" value={playerName} onChange={(event) => setPlayerName(event.target.value)} />
+            <label className="field-label code-label" htmlFor="room-code">ROOM CODE</label>
+            <input id="room-code" className="text-input room-code-input" maxLength={6} placeholder="ABC123" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.replace(/[^a-z0-9]/gi, "").toUpperCase())} />
+            <button className="primary-button full-button" disabled={roomCodeInput.trim().length !== 6} onClick={joinRoom}>Join room <span>→</span></button>
+          </div>
+        </section>
+      )}
+
+      {screen === "lobby" && (
+        <section className="lobby-page shell">
+          <button className="back-link" onClick={leaveRoom}>← Leave room</button>
+          <div className="room-topline"><div><div className="eyebrow">WAITING LOBBY</div><h1>Your table is <span>ready.</span></h1><p>Share the room code with your friends to fill the seats.</p></div><div className="room-code-box"><span className="field-label">ROOM CODE</span><strong>{roomCode}</strong><button onClick={copyCode}>{copied ? "Copied!" : "Copy code"}</button></div></div>
+          <div className="lobby-content">
+            <div className="seats-panel">
+              <div className="panel-heading"><h2>Players</h2><span>{localPlayers.length} / {playerCount} joined</span></div>
+              <div className="team-grid">
+                {[0, 1].map((team) => <div className="team-card" key={team}><div className="team-title"><span className={team === 0 ? "team-dot team-a" : "team-dot team-b"} />Team {team === 0 ? "A" : "B"}<small>{Math.ceil(playerCount / 2)} seats</small></div>
+                  {seats.filter((seat) => seat % 2 === team).map((seat) => {
+                    const player = seat === 0 ? localPlayers[0] : undefined;
+                    return <div className={player ? "player-seat occupied" : "player-seat"} key={seat}><span className="seat-avatar">{player ? player.name.slice(0, 1).toUpperCase() : "?"}</span><span className="seat-name">{player ? player.name + (player.isYou ? " (You)" : "") : "Waiting for player"}</span><span className={player ? "seat-status joined" : "seat-status"}>{player ? (player.ready ? "Ready" : isHost ? "Host" : "Joined") : "Open"}</span></div>;
+                  })}
+                </div>)}
+              </div>
+              <div className="lobby-note"><span>ⓘ</span><p>This is a frontend preview. Live room sharing and real player connections will be enabled when the game server is connected.</p></div>
+            </div>
+            <aside className="room-settings"><div className="panel-heading"><h2>Match settings</h2></div><div className="setting-row"><span>Players</span><strong>{playerCount} players</strong></div><div className="setting-row"><span>Teams</span><strong>2 teams</strong></div><div className="setting-row"><span>Players per team</span><strong>{playerCount / 2}</strong></div><div className="setting-row"><span>Room host</span><strong>{isHost ? displayName : "Room owner"}</strong></div><div className="setting-divider" /><button className={isReady ? "ready-button is-ready" : "ready-button"} onClick={() => setIsReady(!isReady)}>{isReady ? "✓ You're ready" : "I'm ready"}</button><button className="text-button" onClick={leaveRoom}>Exit room</button></aside>
+          </div>
+        </section>
+      )}
+
+      <footer className="footer shell"><a className="brand footer-brand" href="#home" onClick={(event) => { event.preventDefault(); setScreen("home"); }}><span className="brand-mark">304</span><span>SRI LANKAN <strong>304</strong></span></a><span>Built with care for the 304 community.</span><span>© {new Date().getFullYear()} Sri Lankan 304</span></footer>
     </main>
   );
 }
