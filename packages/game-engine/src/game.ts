@@ -63,7 +63,7 @@ export function dealRemainingCards(initialDeal: InitialDeal): Card[][] {
   }
   if (initialDeal.hands.length !== playerCount ||
       initialDeal.hands.some((hand) => hand.length !== cardsPerPlayer) ||
-      initialDeal.remainingDeck.length !== playerCount * (6 - cardsPerPlayer)) {
+      initialDeal.remainingDeck.length !== 24 - playerCount * cardsPerPlayer) {
     throw new Error("Initial deal is incomplete or invalid.");
   }
 
