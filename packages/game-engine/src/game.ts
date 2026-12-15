@@ -51,7 +51,8 @@ export function dealInitialCards(
 }
 
 /**
- * Completes the deal after bidding. Every player finishes with six cards.
+ * Completes the deal after bidding.
+ * 4-player games finish with six cards per player; 6-player games finish with four.
  * The supplied initial deal is not mutated.
  */
 export function dealRemainingCards(initialDeal: InitialDeal): Card[][] {
@@ -61,16 +62,20 @@ export function dealRemainingCards(initialDeal: InitialDeal): Card[][] {
   if (cardsPerPlayer !== (playerCount === 4 ? 3 : 2)) {
     throw new Error("Initial deal does not match the selected player count.");
   }
-  if (initialDeal.hands.length !== playerCount ||
-      initialDeal.hands.some((hand) => hand.length !== cardsPerPlayer) ||
-      initialDeal.remainingDeck.length !== 24 - playerCount * cardsPerPlayer) {
+  if (
+    initialDeal.hands.length !== playerCount ||
+    initialDeal.hands.some((hand) => hand.length !== cardsPerPlayer) ||
+    initialDeal.remainingDeck.length !== 24 - playerCount * cardsPerPlayer
+  ) {
     throw new Error("Initial deal is incomplete or invalid.");
   }
 
+  const finalCardsPerPlayer = playerCount === 4 ? 6 : 4;
+  const additionalCardsPerPlayer = finalCardsPerPlayer - cardsPerPlayer;
   const hands = initialDeal.hands.map((hand) => [...hand]);
   let cardIndex = 0;
 
-  for (let round = 0; round < 6 - cardsPerPlayer; round += 1) {
+  for (let round = 0; round < additionalCardsPerPlayer; round += 1) {
     for (let player = 0; player < playerCount; player += 1) {
       hands[player]!.push(initialDeal.remainingDeck[cardIndex++]!);
     }
