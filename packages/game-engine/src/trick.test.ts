@@ -48,8 +48,10 @@ describe("304 trick play", () => {
   it("allows an unable player to play a non-led suit face-down before trump is revealed", () => {
     const hands = makeHands(4);
     const first = hands[0]![0]!;
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const)
+      .find((suit) => suit !== first.suit)!;
     const state = playCard(
-      createTrickState(4, hands, "hearts", 0),
+      createTrickState(4, hands, trumpSuit, 0),
       0,
       first.id,
     );
