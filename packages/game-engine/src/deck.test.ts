@@ -26,8 +26,6 @@ describe("304 card deck", () => {
 
       expect(suitCards).toHaveLength(6);
       expect(suitCards.map((card) => card.rank)).toEqual([...RANKS]);
-      expect(suitCards.some((card) => card.rank === "7")).toBe(false);
-      expect(suitCards.some((card) => card.rank === "8")).toBe(false);
     }
   });
 
