@@ -57,12 +57,12 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          aws-region: ap-south-1
 
       - name: Deploy latest dev commit through SSM
         env:
           EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
-          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_REGION: ap-south-1
         shell: bash
         run: |
           set -euo pipefail
