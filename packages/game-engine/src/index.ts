@@ -13,3 +13,12 @@ export type { Card, Rank, Suit } from "./deck.js";
 
 export { dealInitialCards, dealRemainingCards } from "./game.js";
 export type { InitialDeal, PlayerCount } from "./game.js";
+
+export {
+  createBiddingState,
+  getWinningBid,
+  isBiddingComplete,
+  passBid,
+  placeBid,
+} from "./bidding.js";
+export type { Bid, BiddingState, BiddingStatus } from "./bidding.js";
