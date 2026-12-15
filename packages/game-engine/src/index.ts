@@ -28,3 +28,6 @@ export type { CompletedRound } from "./round.js";
 
 export { createTrickState, playCard, resolveTrick } from "./trick.js";
 export type { PlayedCard, TrickResult, TrickState } from "./trick.js";
+
+export { scoreRound } from "./score.js";
+export type { ContractStatus, RoundScore, TeamId } from "./score.js";
