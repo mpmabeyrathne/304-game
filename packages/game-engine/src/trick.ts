@@ -28,6 +28,25 @@ export interface TrickResult {
   readonly plays: readonly PlayedCard[];
 }
 
+export interface PublicPlayedCard {
+  readonly playerIndex: number;
+  /** Null means the card identity must not be sent to this viewer. */
+  readonly card: Card | null;
+  readonly faceDown: boolean;
+}
+
+export interface TrickView {
+  readonly playerCount: PlayerCount;
+  /** Trump suit stays private until a trump card exposes it. */
+  readonly trumpSuit: Suit | null;
+  readonly trumpRevealed: boolean;
+  readonly leaderPlayerIndex: number;
+  readonly leadSuit: Suit | null;
+  readonly plays: readonly PublicPlayedCard[];
+  readonly status: "active" | "complete";
+  readonly currentPlayerIndex: number | null;
+}
+
 /** Starts a trick. The leader is normally the dealer's right for trick one,
  * then the previous trick's winner for later tricks. */
 export function createTrickState(
@@ -61,6 +80,44 @@ export function createTrickState(
     plays: [],
     hands: hands.map((hand) => [...hand]),
     status: "active",
+  };
+}
+
+/** Creates a safe client view. Never serialize TrickState directly to players. */
+export function getTrickView(
+  state: TrickState,
+  viewerPlayerIndex: number,
+): TrickView {
+  if (!Number.isInteger(viewerPlayerIndex) ||
+      viewerPlayerIndex < 0 ||
+      viewerPlayerIndex >= state.playerCount) {
+    throw new RangeError("Viewer player index is out of range.");
+  }
+
+  return {
+    playerCount: state.playerCount,
+    trumpSuit: state.trumpRevealed ? state.trumpSuit : null,
+    trumpRevealed: state.trumpRevealed,
+    leaderPlayerIndex: state.leaderPlayerIndex,
+    leadSuit: state.leadSuit,
+    plays: state.plays.map((play) => {
+      // A trump played face-down is the event that exposes trump, so reveal
+      // that card. Other face-down cards remain hidden from other players.
+      const isRevealingTrump = play.card.suit === state.trumpSuit;
+      const hiddenFromViewer = play.faceDown &&
+        !isRevealingTrump &&
+        play.playerIndex !== viewerPlayerIndex;
+
+      return {
+        playerIndex: play.playerIndex,
+        card: hiddenFromViewer ? null : play.card,
+        faceDown: hiddenFromViewer,
+      };
+    }),
+    status: state.status,
+    currentPlayerIndex: state.status === "active"
+      ? (state.leaderPlayerIndex + state.plays.length) % state.playerCount
+      : null,
   };
 }
 
