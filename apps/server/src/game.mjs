@@ -138,6 +138,7 @@ export function getPlayerGameView(room, playerId) {
     winningBid = state.round.winningBid;
   } else if (state.phase === "complete") {
     trumpSuit = state.round.trumpSuit;
+    revealedTrumpIndicator = state.round.trumpIndicator.card;
     winningBid = state.round.winningBid;
     completedTricks = state.completedTricks.map((result) => ({
       winnerPlayerIndex: result.winnerPlayerIndex,
@@ -160,6 +161,7 @@ export function getPlayerGameView(room, playerId) {
     winningBid,
     trumpSuit,
     reservedTrumpCard,
+    revealedTrumpIndicator,
     trick,
     completedTricks,
     score: state.phase === "complete" ? state.score : null,
