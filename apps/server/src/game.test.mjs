@@ -4,6 +4,7 @@ import {
   applyRoomGameAction,
   getPlayerGameView,
   startRoomGame,
+  recordCompletedRound,
 } from "./game.mjs";
 
 function makeRoom(playerCount = 4) {
@@ -82,4 +83,42 @@ test("bidding advances into trump selection and reserves the bidder's indicator"
   const opponentView = getPlayerGameView(room, "player-2");
   assert.equal(opponentView.reservedTrumpCard, null);
   assert.equal("hands" in opponentView, false);
+});
+
+
+test("completed rounds are added once to cumulative match scores and history", () => {
+  const room = makeRoom(4);
+  room.roundNumber = 1;
+  room.matchScore = { 0: 0, 1: 0 };
+  room.roundHistory = [];
+  const completed = {
+    phase: "complete",
+    score: {
+      teamPoints: { 0: 174, 1: 130 },
+      bidderTeam: 0,
+      bidAmount: 200,
+      contractStatus: "failed",
+    },
+  };
+
+  assert.equal(recordCompletedRound(room, completed), true);
+  assert.deepEqual(room.matchScore, { 0: 174, 1: 130 });
+  assert.equal(room.roundHistory.length, 1);
+  assert.equal(room.roundHistory[0].contractStatus, "failed");
+  assert.equal(recordCompletedRound(room, completed), false);
+  assert.deepEqual(room.matchScore, { 0: 174, 1: 130 });
+
+  room.roundNumber = 2;
+  const secondRound = {
+    phase: "complete",
+    score: {
+      teamPoints: { 0: 90, 1: 214 },
+      bidderTeam: 1,
+      bidAmount: 210,
+      contractStatus: "success",
+    },
+  };
+  assert.equal(recordCompletedRound(room, secondRound), true);
+  assert.deepEqual(room.matchScore, { 0: 264, 1: 344 });
+  assert.equal(room.roundHistory.length, 2);
 });
