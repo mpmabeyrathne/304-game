@@ -79,6 +79,8 @@ test("private room state and host-only actions reject non-members and non-hosts"
     for (const name of ["Player 2", "Player 3", "Player 4"]) {
       const joined = await post(baseUrl, `/rooms/${code}/join`, { name });
       assert.equal(joined.status, 201);
+      assert.match(joined.data.sessionToken, /^[a-f0-9]{64}$/);
+      assert.equal("sessionToken" in joined.data.room.players.at(-1), false);
       players.push({ id: joined.data.playerId, name });
     }
     for (const player of players) {

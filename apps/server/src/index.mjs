@@ -187,7 +187,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
       const playerId = randomUUID(), sessionToken = randomBytes(32).toString("hex");
       room.players.push({ id: playerId, sessionToken, name, team: room.players.length % 2, ready: false, isHost: false });
       publish(room);
-      return sendJson(response, 201, { room: publicRoom(room), playerId });
+      return sendJson(response, 201, { room: publicRoom(room), playerId, sessionToken });
     }
     const reconnect = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/reconnect$/i);
     if (request.method === "POST" && reconnect) {
