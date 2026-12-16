@@ -166,13 +166,23 @@ export function playCard(state: TrickState, playerIndex: number, cardId: Card["i
   if (canFollowSuit && isOffSuit) {
     throw new Error("A player must follow the led suit when possible.");
   }
-  if (isIndicator && (state.trumpRevealed || !isOffSuit || canFollowSuit)) {
-    throw new Error("The trump indicator can only be used as a cut before trump is revealed.");
+  if (isIndicator) {
+    const hasNonTrumpCard = hand.some((held) => held.suit !== state.trumpSuit);
+    const cannotFollow = state.leadSuit !== null && !canFollowSuit;
+    const forcedLead = state.leadSuit === null && !hasNonTrumpCard;
+    if (state.trumpRevealed || (!cannotFollow && !forcedLead)) {
+      throw new Error("The trump indicator can only be used when the bidder cannot follow suit or has no non-trump lead.");
+    }
   }
   if (!state.trumpRevealed &&
       state.trumpIndicator?.playerIndex === playerIndex &&
       !isIndicator && card.suit === state.trumpSuit) {
-    throw new Error("The winning bidder must use the trump indicator to cut before trump is revealed.");
+    const forcedTrumpLead = state.leadSuit === null &&
+      !hand.some((held) => held.suit !== state.trumpSuit);
+    const followingTrump = state.leadSuit === state.trumpSuit && canFollowSuit;
+    if (!forcedTrumpLead && !followingTrump) {
+      throw new Error("The winning bidder must use the trump indicator to cut before trump is revealed.");
+    }
   }
 
   const faceDown = !state.trumpRevealed && isOffSuit;

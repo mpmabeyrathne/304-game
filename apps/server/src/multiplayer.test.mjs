@@ -164,8 +164,14 @@ async function completeOnlineRound({ request, playerCount }) {
         ? playerView.reservedTrumpCard?.suit
         : undefined;
       const safeCard = hand.find((card) => card.suit !== reservedSuit);
-      assert.ok(safeCard, "player should have a legal card to play");
-      cardId = safeCard.id;
+      if (safeCard) {
+        cardId = safeCard.id;
+      } else if (isBidder && playerView.reservedTrumpCard) {
+        // If the bidder has no non-trump cards left, the reserved indicator is the only legal lead.
+        cardId = playerView.reservedTrumpCard.id;
+      } else {
+        assert.fail("player should have a legal card to play");
+      }
     }
 
     const played = await request(`/rooms/${roomCode}/game/play`, {
