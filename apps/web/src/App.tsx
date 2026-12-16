@@ -47,6 +47,7 @@ function App() {
   useEffect(() => {
     if ((screen !== "lobby" && screen !== "game") || !room || !playerId) return;
     const events = new EventSource(`${API}/rooms/${room.code}/events?playerId=${encodeURIComponent(playerId)}`);
+    events.onopen = () => setError("");
     events.addEventListener("room", (event) => setRoom(JSON.parse((event as MessageEvent<string>).data) as Room));
     events.addEventListener("game", (event) => { setGame(JSON.parse((event as MessageEvent<string>).data) as GameView); setScreen("game"); });
     events.onerror = () => setError("Connection interrupted. Reconnecting to the room…");
