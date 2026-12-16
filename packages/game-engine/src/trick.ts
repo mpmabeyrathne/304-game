@@ -55,6 +55,7 @@ export function createTrickState(
   trumpSuit: Suit,
   leaderPlayerIndex: number,
   trumpIndicator: TrumpIndicator | null = null,
+  trumpRevealed = false,
 ): TrickState {
   if (playerCount !== 4 && playerCount !== 6) {
     throw new RangeError("A 304 game must have 4 or 6 players.");
@@ -77,8 +78,11 @@ export function createTrickState(
     if (hands.some((hand) => hand.some((card) => card.id === trumpIndicator.card.id))) {
       throw new Error("The reserved trump indicator cannot also be in a player's hand.");
     }
-  } else if (hands.some((hand) => hand.length !== expectedCards)) {
-    throw new Error("Every player must have their complete hand before play starts.");
+  } else {
+    const handSize = hands[0]?.length;
+    if (handSize === undefined || hands.some((hand) => hand.length !== handSize)) {
+      throw new Error("Every player must have the same number of playable cards.");
+    }
   }
   if (!Number.isInteger(leaderPlayerIndex) || leaderPlayerIndex < 0 || leaderPlayerIndex >= playerCount) {
     throw new RangeError("Leader player index is out of range.");
@@ -87,7 +91,7 @@ export function createTrickState(
   return {
     playerCount,
     trumpSuit,
-    trumpRevealed: false,
+    trumpRevealed,
     trumpIndicator,
     leaderPlayerIndex,
     leadSuit: null,
