@@ -79,7 +79,10 @@ export default function OnlineGame({ roomCode, playerId, game, isHost, onExit, o
           {game.hand.map((card) => <button className="online-card" key={card.id} disabled={busy || !myTurn || (game.phase !== "playing" && game.phase !== "trump-selection")} onClick={() => void act(game.phase === "trump-selection" ? "trump" : "play", { cardId: card.id })}>
             <strong>{card.rank}</strong><span className={card.suit === "hearts" || card.suit === "diamonds" ? "red-suit" : ""}>{suitSymbols[card.suit]}</span><small>{suitNames[card.suit]}</small>
           </button>)}
-          {game.hand.length === 0 && <p className="online-muted">No cards to display.</p>}
+          {game.reservedTrumpCard && <button className="online-card reserved-card" key={game.reservedTrumpCard.id} disabled={busy || !myTurn || game.phase !== "playing"} onClick={() => void act("play", { cardId: game.reservedTrumpCard?.id })}>
+            <strong>{game.reservedTrumpCard.rank}</strong><span className={game.reservedTrumpCard.suit === "hearts" || game.reservedTrumpCard.suit === "diamonds" ? "red-suit" : ""}>{suitSymbols[game.reservedTrumpCard.suit]}</span><small>Trump indicator</small>
+          </button>}
+          {game.hand.length === 0 && !game.reservedTrumpCard && <p className="online-muted">No cards to display.</p>}
         </div>
       </div>
       <aside className="online-actions">
