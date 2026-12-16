@@ -56,6 +56,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
   const [dealer, setDealer] = useState(0);
   const [state, setState] = useState<RoundFlowState | null>(null);
   const [selectedCard, setSelectedCard] = useState<Card["id"] | null>(null);
+  const [turnReady, setTurnReady] = useState(false);
   const [error, setError] = useState("");
 
   const teams = useMemo(
@@ -66,6 +67,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
   function startRound(nextDealer = dealer) {
     setError("");
     setSelectedCard(null);
+    setTurnReady(false);
     setDealer(nextDealer);
     setState(createRoundFlow(playerCount, nextDealer, teams));
   }
@@ -74,8 +76,10 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     try {
       setError("");
       setSelectedCard(null);
+      setTurnReady(false);
       setState(action());
     } catch (cause) {
+      setTurnReady(true);
       setError(cause instanceof Error ? cause.message : "That action is not allowed.");
     }
   }
@@ -84,7 +88,9 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     ? state.bidding.currentPlayerIndex
     : state?.phase === "playing"
       ? (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % state.playerCount
-      : null;
+      : state?.phase === "trump-selection"
+        ? state.bidding.highestBid?.playerIndex ?? null
+        : null;
 
   function renderSetup() {
     return <section className="local-setup">
@@ -219,11 +225,13 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     <div className="local-game-content">
       <div className="local-game-heading"><div><div className="local-eyebrow">THE TABLE IS LIVE</div><h1>Sri Lankan <span>304</span></h1></div><button className="local-secondary" onClick={() => startRound()}>Restart round</button></div>
       {renderPlayers()}
-      {state.phase === "bidding" && renderBidding()}
-      {state.phase === "trump-selection" && renderTrumpSelection()}
-      {state.phase === "playing" && renderPlaying()}
-      {state.phase === "complete" && renderComplete()}
-      {state.phase === "redeal" && <section className="local-action-panel"><div className="local-eyebrow">ALL PLAYERS PASSED</div><h2>Redeal the cards</h2><p>No bid was placed. Start a fresh deal.</p><button className="local-primary" onClick={() => startRound()}>Deal again <span>→</span></button></section>}
+      {currentPlayer !== null && !turnReady ? <section className="local-action-panel local-pass-screen"><div className="local-eyebrow">PASS THE DEVICE</div><h2>Hand over to {playerName(currentPlayer)}</h2><p>Make sure the previous player cannot see your cards. Continue when you are ready.</p><button className="local-primary" onClick={() => setTurnReady(true)}>I'm ready — show my turn <span>→</span></button></section> : <>
+        {state.phase === "bidding" && renderBidding()}
+        {state.phase === "trump-selection" && renderTrumpSelection()}
+        {state.phase === "playing" && renderPlaying()}
+        {state.phase === "complete" && renderComplete()}
+        {state.phase === "redeal" && <section className="local-action-panel"><div className="local-eyebrow">ALL PLAYERS PASSED</div><h2>Redeal the cards</h2><p>No bid was placed. Start a fresh deal.</p><button className="local-primary" onClick={() => startRound()}>Deal again <span>→</span></button></section>}
+      </>}
       {error && <p className="local-error" role="alert">{error}</p>}
       <footer className="local-footer"><span>24 cards · 304 total points</span><span>4-player and 6-player rules</span></footer>
     </div>
