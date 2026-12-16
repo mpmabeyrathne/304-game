@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  bidInRound, chooseRoundTrump, createRoundFlow, passInRound, playInRound,
+  CARD_POINTS, RANK_STRENGTH, type Card, type PlayerCount, type RoundFlowState, type Suit,
+} from "../../../packages/game-engine/src/index.js";
+
+const SUITS: Suit[] = ["spades", "hearts", "diamonds", "clubs"];
+const SYMBOL: Record<Suit, string> = { spades: "♠", hearts: "♥", diamonds: "♦", clubs: "♣" };
+const LABEL: Record<Suit, string> = { spades: "Spades", hearts: "Hearts", diamonds: "Diamonds", clubs: "Clubs" };
+const name = (index: number) => index === 0 ? "You" : `Bot ${index + 1}`;
+
+function CardFace({ card, onClick, disabled = false }: { card: Card; onClick?: () => void; disabled?: boolean }) {
+  const red = card.suit === "hearts" || card.suit === "diamonds";
+  const face = <><span className="local-card-corner">{card.rank}<br />{SYMBOL[card.suit]}</span><span className="local-card-center">{SYMBOL[card.suit]}</span><span className="local-card-bottom">{card.rank}</span></>;
+  return onClick
+    ? <button className={`local-card ${red ? "red" : ""}`} onClick={onClick} disabled={disabled} aria-label={`${card.rank} of ${LABEL[card.suit]}`}>{face}</button>
+    : <div className={`local-card played-card ${red ? "red" : ""}`}>{face}</div>;
+}
+
+function botStrength(hand: readonly Card[]) {
+  const points = hand.reduce((sum, card) => sum + CARD_POINTS[card.rank], 0);
+  const bestSuit = Math.max(...SUITS.map((suit) => {
+    const suited = hand.filter((card) => card.suit === suit);
+    return suited.length * 10 + suited.reduce((sum, card) => sum + RANK_STRENGTH[card.rank] * 2, 0);
+  }));
+  return points + bestSuit;
+}
+
+function botCard(state: Extract<RoundFlowState, { phase: "playing" }>, player: number): Card["id"] {
+  const trick = state.currentTrick;
+  const hand = trick.hands[player] ?? [];
+  const indicator = trick.trumpIndicator?.playerIndex === player ? trick.trumpIndicator.card : null;
+  const canFollow = Boolean(trick.leadSuit && hand.some((card) => card.suit === trick.leadSuit));
+  const legal = hand.filter((card) => !canFollow || card.suit === trick.leadSuit);
+  if (indicator && trick.leadSuit && trick.leadSuit !== state.round.trumpSuit && !canFollow) legal.push(indicator);
+  if (!legal.length) return hand[0]!.id;
+  const value = (card: Card) => RANK_STRENGTH[card.rank] * 10 + CARD_POINTS[card.rank] / 10;
+  const winner = trick.plays.reduce<typeof trick.plays[number] | null>((best, play) => {
+    if (!best) return play;
+    const a = play.card.suit === state.round.trumpSuit;
+    const b = best.card.suit === state.round.trumpSuit;
+    if (a !== b) return a ? play : best;
+    if (play.card.suit !== best.card.suit) return best;
+    return value(play.card) > value(best.card) ? play : best;
+  }, null);
+  const partnerWinning = winner !== null && winner.playerIndex % 2 === player % 2;
+  if (partnerWinning || !winner) return [...legal].sort((a, b) => value(a) - value(b))[0]!.id;
+  const winningCards = legal.filter((card) => {
+    const a = card.suit === state.round.trumpSuit;
+    const b = winner.card.suit === state.round.trumpSuit;
+    if (a !== b) return a;
+    return card.suit === winner.card.suit && value(card) > value(winner.card);
+  });
+  return [...(winningCards.length ? winningCards : legal)].sort((a, b) => value(a) - value(b))[0]!.id;
+}
+
+export default function BotGame({ onExit }: { onExit: () => void }) {
+  const [playerCount, setPlayerCount] = useState<PlayerCount>(4);
+  const [dealer, setDealer] = useState(0);
+  const [state, setState] = useState<RoundFlowState | null>(null);
+  const [selectedCard, setSelectedCard] = useState<Card["id"] | null>(null);
+  const [error, setError] = useState("");
+  const teams = useMemo(() => Array.from({ length: playerCount }, (_, i) => (i % 2) as 0 | 1), [playerCount]);
+  const currentPlayer = state?.phase === "bidding" ? state.bidding.currentPlayerIndex
+    : state?.phase === "trump-selection" ? state.bidding.highestBid?.playerIndex ?? null
+    : state?.phase === "playing" ? (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % state.playerCount
+    : null;
+
+  function deal(nextDealer = dealer) {
+    setDealer(nextDealer);
+    setSelectedCard(null);
+    setError("");
+    setState(createRoundFlow(playerCount, nextDealer, teams));
+  }
+  function humanAction(action: () => RoundFlowState) {
+    try { setError(""); setSelectedCard(null); setState(action()); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "That move is not allowed."); }
+  }
+
+  useEffect(() => {
+    if (!state || currentPlayer === null || currentPlayer === 0) return;
+    const timer = window.setTimeout(() => {
+      try {
+        if (state.phase === "bidding") {
+          const player = state.bidding.currentPlayerIndex;
+          const highest = state.bidding.highestBid;
+          const partnerHasBid = highest !== null && highest.playerIndex % 2 === player % 2;
+          const strength = botStrength(state.initialDeal.hands[player] ?? []);
+          const threshold = playerCount === 4 ? 112 : 88;
+          const minimum = highest ? highest.amount + 10 : 200;
+          const desired = Math.min(304, 200 + Math.floor(Math.max(0, strength - threshold) / 8) * 10);
+          setState(partnerHasBid || strength < threshold || desired < minimum ? passInRound(state) : bidInRound(state, Math.max(minimum, desired)));
+        } else if (state.phase === "trump-selection") {
+          const bidder = state.bidding.highestBid?.playerIndex ?? 0;
+          const hand = state.initialDeal.hands[bidder] ?? [];
+          const ranked = SUITS.map((suit) => {
+            const cards = hand.filter((card) => card.suit === suit);
+            return { cards, score: cards.length * 12 + cards.reduce((sum, card) => sum + RANK_STRENGTH[card.rank], 0) };
+          }).sort((a, b) => b.score - a.score);
+          const card = ranked[0]?.cards.slice().sort((a, b) => RANK_STRENGTH[a.rank] - RANK_STRENGTH[b.rank])[0];
+          if (!card) throw new Error("Bot could not select a trump card.");
+          setState(chooseRoundTrump(state, bidder, card.id));
+        } else if (state.phase === "playing") {
+          const player = (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % state.playerCount;
+          setState(playInRound(state, player, botCard(state, player)));
+        }
+        setSelectedCard(null);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Bot action failed.");
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [state, currentPlayer, playerCount]);
+
+  if (!state) return <div className="local-game-shell"><header className="local-game-header"><button className="local-brand" onClick={onExit}><span>304</span> SRI LANKAN 304</button><span>BOT MATCH SETUP</span><button className="local-back" onClick={onExit}>Back</button></header><main className="local-game-content"><section className="local-setup"><div className="local-eyebrow">SINGLE PLAYER · VS BOTS</div><h1>Your table. <span>Your match.</span></h1><p>Play as Player 1. AI bots will fill the remaining seats, bid, choose trump and play their cards automatically.</p><div className="local-setup-panel"><span className="local-field-label">MATCH SIZE</span><div className="local-player-options"><button className={playerCount === 4 ? "active" : ""} onClick={() => setPlayerCount(4)}><strong>4 Players</strong><small>2 teams · 3 bots</small></button><button className={playerCount === 6 ? "active" : ""} onClick={() => setPlayerCount(6)}><strong>6 Players</strong><small>2 teams · 5 bots</small></button></div><span className="local-field-label">DEALER</span><select value={dealer} onChange={(event) => setDealer(Number(event.target.value))}>{Array.from({ length: playerCount }, (_, i) => <option key={i} value={i}>{name(i)}</option>)}</select><button className="local-primary" onClick={() => deal()}>Start bot match <span>→</span></button></div><button className="local-back" onClick={onExit}>← Back to home</button></section></main></div>;
+
+  const biddingPlayer = state.phase === "bidding" ? state.bidding.currentPlayerIndex : null;
+  const bidder = state.bidding.highestBid?.playerIndex;
+  const trick = state.phase === "playing" ? state.currentTrick : null;
+  const cards = trick ? [...(trick.hands[0] ?? []), ...(trick.trumpIndicator?.playerIndex === 0 ? [trick.trumpIndicator.card] : [])] : [];
+  const botTurn = currentPlayer !== null && currentPlayer !== 0;
+  const trickCount = state.phase === "playing" || state.phase === "complete" ? state.completedTricks.length : 0;
+
+  return <div className="local-game-shell"><header className="local-game-header"><button className="local-brand" onClick={onExit}><span>304</span> SRI LANKAN 304</button><div><span className="local-live-dot" /> BOT MATCH · YOU VS AI</div><button className="local-back" onClick={onExit}>Exit match</button></header><main className="local-game-content"><div className="local-game-heading"><div><div className="local-eyebrow">ROUND IN PROGRESS</div><h1>Sri Lankan <span>304</span></h1></div><button className="local-secondary" onClick={() => deal()}>Restart round</button></div>
+    <div className="local-player-strip">{Array.from({ length: playerCount }, (_, i) => { const count = trick ? trick.hands[i]?.length ?? 0 : state.initialDeal.hands[i]?.length ?? 0; return <div key={i} className={`local-player-chip ${i === currentPlayer ? "turn" : ""} ${teams[i] === 0 ? "team-a" : "team-b"}`}><span className="local-player-avatar">{i === 0 ? "Y" : "B"}</span><span><strong>{name(i)}</strong><small>Team {teams[i] === 0 ? "A" : "B"}{i === bidder ? " · Bidder" : ""}</small></span>{i === currentPlayer && <em>{state.phase === "bidding" ? "Bidding" : state.phase === "trump-selection" ? "Trump" : "Playing"}</em>}<small className="local-card-count">{count} cards</small></div>; })}</div>
+    {state.phase === "bidding" && <section className="local-action-panel"><div className="local-eyebrow">BIDDING · {name(state.bidding.currentPlayerIndex).toUpperCase()}</div>{botTurn ? <><h2>{name(currentPlayer!)} is thinking…</h2><p>Bot is evaluating its hand before bidding.</p><span className="local-thinking-dots">● ● ●</span></> : <><h2>Your turn to bid</h2><p>{state.bidding.highestBid ? `Highest bid: ${state.bidding.highestBid.amount} by ${name(state.bidding.highestBid.playerIndex)}` : "Minimum bid is 200 points."}</p><div className="local-bid-grid">{Array.from({ length: Math.max(0, Math.floor((300 - (state.bidding.highestBid ? state.bidding.highestBid.amount + 10 : 200)) / 10) + 1) }, (_, i) => (state.bidding.highestBid ? state.bidding.highestBid.amount + 10 : 200) + i * 10).filter((v) => v <= 300).concat(304).map((amount) => <button key={amount} onClick={() => humanAction(() => bidInRound(state, amount))}>{amount}</button>)}</div><button className="local-secondary" onClick={() => humanAction(() => passInRound(state))}>Pass</button></>}</section>}
+    {state.phase === "trump-selection" && <section className="local-action-panel"><div className="local-eyebrow">TRUMP SELECTION</div>{botTurn ? <><h2>{name(currentPlayer!)} is choosing trump…</h2><p>Bot is checking its strongest suit.</p><span className="local-thinking-dots">● ● ●</span></> : <><h2>Choose your trump indicator</h2><p>Select one card. Its suit becomes trump for the round.</p><div className="local-hand">{(state.initialDeal.hands[0] ?? []).map((card) => <CardFace key={card.id} card={card} onClick={() => humanAction(() => chooseRoundTrump(state, 0, card.id))} />)}</div></>}</section>}
+    {state.phase === "playing" && <><section className="local-table"><div className="local-table-topline"><span>TRICK {trickCount + 1} / {24 / playerCount}</span><span>{state.currentTrick.trumpRevealed ? `TRUMP · ${LABEL[state.round.trumpSuit].toUpperCase()}` : "TRUMP · CLOSED"}</span></div><div className="local-trick-area">{Array.from({ length: playerCount }, (_, i) => { const play = state.currentTrick.plays.find((entry) => entry.playerIndex === i); return <div className={`local-play-slot slot-${i}`} key={i}><small>{name(i)}</small>{play ? <CardFace card={play.card} /> : <div className="local-empty-slot">—</div>}</div>; })}{state.currentTrick.plays.length === 0 && <div className="local-table-center">304</div>}</div><div className="local-trick-meta"><span>Lead: {state.currentTrick.leadSuit ? LABEL[state.currentTrick.leadSuit] : "Waiting"}</span><span>Completed tricks: {trickCount}</span></div></section><section className="local-action-panel"><div className="local-eyebrow">PLAYING · {name(currentPlayer ?? 0).toUpperCase()}</div>{botTurn ? <><h2>{name(currentPlayer!)} is choosing a card…</h2><p>Bot is following suit and deciding its move.</p><span className="local-thinking-dots">● ● ●</span></> : <><h2>Your turn — play a card</h2><p>{state.currentTrick.leadSuit ? `Follow ${LABEL[state.currentTrick.leadSuit]} if possible.` : "Choose a card to lead the trick."}</p><div className="local-hand">{cards.map((card) => <CardFace key={card.id} card={card} onClick={() => setSelectedCard(card.id)} disabled={botTurn} />)}</div><button className="local-primary" disabled={!selectedCard} onClick={() => { if (selectedCard) humanAction(() => playInRound(state, 0, selectedCard)); }}>Play selected card <span>→</span></button></>}</section></>}
+    {state.phase === "complete" && <section className="local-action-panel local-result"><div className="local-eyebrow">ROUND COMPLETE</div><h2>{state.score.contractStatus === "success" ? "Contract made." : "Contract defeated."}</h2><p>Team {state.score.bidderTeam === 0 ? "A" : "B"} bid {state.score.bidAmount} · {state.score.contractStatus.toUpperCase()}</p><div className="local-score-grid"><div><small>TEAM A</small><strong>{state.score.teamPoints[0]}</strong></div><div><small>TEAM B</small><strong>{state.score.teamPoints[1]}</strong></div></div><button className="local-primary" onClick={() => deal((dealer + 1) % playerCount)}>Next round <span>→</span></button><button className="local-secondary" onClick={onExit}>Back home</button></section>}
+    {state.phase === "redeal" && <section className="local-action-panel"><div className="local-eyebrow">ALL PLAYERS PASSED</div><h2>No bid — deal again</h2><p>Every player passed. The dealer stays the same.</p><button className="local-primary" onClick={() => deal()}>Deal again <span>→</span></button></section>}
+    {error && <p className="local-error" role="alert">{error}</p>}<footer className="local-footer"><span>24 cards · 304 total points</span><span>{playerCount} players · You + {playerCount - 1} bots</span></footer></main></div>;
+}
