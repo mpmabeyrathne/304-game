@@ -159,7 +159,8 @@ async function completeOnlineRound({ request, playerCount }) {
       // The bidder must use the reserved indicator when cutting before trump is revealed.
       cardId = playerView.reservedTrumpCard.id;
     } else {
-      const reservedSuit = !trick.trumpRevealed
+      const isBidder = playerView.winningBid?.playerIndex === currentPlayerIndex;
+      const reservedSuit = isBidder && !trick.trumpRevealed
         ? playerView.reservedTrumpCard?.suit
         : undefined;
       const safeCard = hand.find((card) => card.suit !== reservedSuit);
