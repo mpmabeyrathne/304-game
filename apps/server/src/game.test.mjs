@@ -122,3 +122,44 @@ test("completed rounds are added once to cumulative match scores and history", (
   assert.deepEqual(room.matchScore, { 0: 264, 1: 344 });
   assert.equal(room.roundHistory.length, 2);
 });
+
+
+test("an all-pass redeal keeps the same round number and dealer", () => {
+  const room = makeRoom(4);
+  room.roundNumber = 3;
+  room.gameState = { phase: "redeal", dealerPlayerIndex: 2, playerCount: 4 };
+
+  const next = applyRoomGameAction(room, "player-0", "next-round");
+
+  assert.equal(next.phase, "bidding");
+  assert.equal(next.dealerPlayerIndex, 2);
+  assert.equal(room.roundNumber, 3);
+});
+
+test("a completed round advances the round number and rotates the dealer", () => {
+  const room = makeRoom(4);
+  room.roundNumber = 3;
+  room.gameState = { phase: "complete", dealerPlayerIndex: 2, playerCount: 4 };
+
+  const next = applyRoomGameAction(room, "player-0", "next-round");
+
+  assert.equal(next.phase, "bidding");
+  assert.equal(next.dealerPlayerIndex, 3);
+  assert.equal(room.roundNumber, 4);
+});
+
+test("starting a fresh match resets the previous match score and history", () => {
+  const room = makeRoom(4);
+  room.roundNumber = 8;
+  room.gameState = { phase: "complete", dealerPlayerIndex: 3, playerCount: 4 };
+  room.matchScore = { 0: 900, 1: 750 };
+  room.roundHistory = [{ roundNumber: 8, teamPoints: { 0: 100, 1: 204 }, bidderTeam: 1, bidAmount: 200, contractStatus: "success" }];
+  room.recordedRoundNumber = 8;
+
+  startRoomGame(room, "player-0");
+
+  assert.equal(room.roundNumber, 1);
+  assert.deepEqual(room.matchScore, { 0: 0, 1: 0 });
+  assert.deepEqual(room.roundHistory, []);
+  assert.equal(room.recordedRoundNumber, 0);
+});

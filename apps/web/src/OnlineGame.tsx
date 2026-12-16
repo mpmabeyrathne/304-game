@@ -49,7 +49,9 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
   if (!game) return <section className="online-game shell"><p>Loading game state…</p></section>;
   const myTurn = game.currentPlayerIndex === game.yourPlayerIndex;
   const bids = [...Array.from({ length: 11 }, (_, index) => 200 + index * 10), 304]
-    .filter((amount) => !game.winningBid || amount >= game.winningBid.amount + 10);
+    .filter((amount) => !game.winningBid || (amount === 304
+      ? amount > game.winningBid.amount
+      : amount >= game.winningBid.amount + 10));
 
   return <section className="online-game shell">
     <div className="online-game-header">
@@ -105,7 +107,17 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
           {isHost && <button className="primary-button full-button" disabled={busy} onClick={() => void act("next-round")}>Next round →</button>}
         </>}
         {error && <p className="form-error">{error}</p>}
-        {game.roundHistory.length > 0 && <div className="online-round-info"><span>Completed rounds</span><strong>{game.roundHistory.length}</strong><span>Last contract</span><strong>{game.roundHistory[game.roundHistory.length - 1].contractStatus}</strong></div>}
+        {game.roundHistory.length > 0 && <>
+          <div className="online-round-info"><span>Completed rounds</span><strong>{game.roundHistory.length}</strong><span>Last contract</span><strong>{game.roundHistory[game.roundHistory.length - 1].contractStatus}</strong></div>
+          <div className="online-history">
+            <h3>Round history</h3>
+            {game.roundHistory.map((round) => <div className="online-history-entry" key={round.roundNumber}>
+              <strong>Round {round.roundNumber}</strong>
+              <span>Team A {round.teamPoints[0]} · Team B {round.teamPoints[1]}</span>
+              <small>Team {round.bidderTeam === 0 ? "A" : "B"} bid {round.bidAmount} · {round.contractStatus}</small>
+            </div>)}
+          </div>
+        </>}
         <div className="online-round-info"><span>Winning bid</span><strong>{game.winningBid ? game.winningBid.amount : "—"}</strong><span>Trump</span><strong>{game.trumpSuit ? suitNames[game.trumpSuit] : "Not revealed"}</strong><span>Round tricks</span><strong>{game.completedTricks.length}</strong></div>
       </aside>
     </div>

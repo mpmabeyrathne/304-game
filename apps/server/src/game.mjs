@@ -52,7 +52,11 @@ export function startRoomGame(room, playerId) {
   if (room.gameState && room.gameState.phase !== "complete" && room.gameState.phase !== "redeal") {
     throw Object.assign(new Error("A game is already in progress."), { status: 409 });
   }
+  // Starting from the lobby creates a new match, not another round in the old match.
   room.roundNumber = 1;
+  room.matchScore = { 0: 0, 1: 0 };
+  room.roundHistory = [];
+  room.recordedRoundNumber = 0;
   room.gameState = createRoundFlow(room.playerCount, 0, room.players.map((player) => player.team));
   return room.gameState;
 }
@@ -70,10 +74,13 @@ export function applyRoomGameAction(room, playerId, action, payload = {}) {
     if (room.players.length !== room.playerCount || room.players.some((player) => !player.ready)) {
       throw Object.assign(new Error("Every seat must be filled and every player ready before the next round."), { status: 409 });
     }
-    const dealer = state.phase === "complete"
+    const completedRound = state.phase === "complete";
+    const dealer = completedRound
       ? (state.dealerPlayerIndex + 1) % state.playerCount
       : state.dealerPlayerIndex;
-    room.roundNumber = (room.roundNumber || 1) + 1;
+    // An all-pass redeal is another deal attempt for the same round.
+    // Advance the round number and dealer only after a completed round.
+    room.roundNumber = (room.roundNumber || 1) + (completedRound ? 1 : 0);
     room.gameState = createRoundFlow(room.playerCount, dealer, room.players.map((player) => player.team));
     return room.gameState;
   }
