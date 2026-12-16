@@ -26,8 +26,27 @@ function requireTurn(state, index) {
   if (expected !== index) throw Object.assign(new Error("It is not your turn."), { status: 409 });
 }
 
+export function recordCompletedRound(room, state) {
+  if (state.phase !== "complete" || room.recordedRoundNumber === room.roundNumber) return false;
+  room.matchScore ??= { 0: 0, 1: 0 };
+  room.roundHistory ??= [];
+  room.matchScore[0] += state.score.teamPoints[0];
+  room.matchScore[1] += state.score.teamPoints[1];
+  room.roundHistory.push({
+    roundNumber: room.roundNumber,
+    teamPoints: { 0: state.score.teamPoints[0], 1: state.score.teamPoints[1] },
+    bidderTeam: state.score.bidderTeam,
+    bidAmount: state.score.bidAmount,
+    contractStatus: state.score.contractStatus,
+  });
+  room.recordedRoundNumber = room.roundNumber;
+  return true;
+}
+
 export function startRoomGame(room, playerId) {
   requireHost(room, playerId);
+  room.matchScore ??= { 0: 0, 1: 0 };
+  room.roundHistory ??= [];
   if (room.players.length !== room.playerCount) throw Object.assign(new Error("All seats must be filled before starting."), { status: 409 });
   if (room.players.some((player) => !player.ready)) throw Object.assign(new Error("Every player must be ready before starting."), { status: 409 });
   if (room.gameState && room.gameState.phase !== "complete" && room.gameState.phase !== "redeal") {
@@ -68,6 +87,7 @@ export function applyRoomGameAction(room, playerId, action, payload = {}) {
     room.gameState = chooseRoundTrump(state, index, payload.cardId);
   } else if (action === "play" && state.phase === "playing") {
     room.gameState = playInRound(state, index, payload.cardId);
+    recordCompletedRound(room, room.gameState);
   } else {
     throw Object.assign(new Error("That action is not valid during the current game phase."), { status: 409 });
   }
@@ -134,6 +154,8 @@ export function getPlayerGameView(room, playerId) {
     trick,
     completedTricks,
     score: state.phase === "complete" ? state.score : null,
+    matchScore: room.matchScore ?? { 0: 0, 1: 0 },
+    roundHistory: room.roundHistory ?? [],
     canStartNextRound: state.phase === "complete" || state.phase === "redeal",
   };
 }
