@@ -126,8 +126,7 @@ export function getTrickView(state: TrickState, viewerPlayerIndex: number): Tric
     leaderPlayerIndex: state.leaderPlayerIndex,
     leadSuit: state.leadSuit,
     plays: state.plays.map((play) => {
-      const isRevealingTrump = play.card.suit === state.trumpSuit;
-      const hiddenFromViewer = play.faceDown && !isRevealingTrump &&
+      const hiddenFromViewer = play.faceDown && !state.trumpRevealed &&
         play.playerIndex !== viewerPlayerIndex;
       return {
         playerIndex: play.playerIndex,
