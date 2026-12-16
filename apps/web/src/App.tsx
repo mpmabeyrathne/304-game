@@ -5,7 +5,7 @@ type Screen = "home" | "create" | "join" | "lobby" | "game" | "local";
 type Player = { id: string; name: string; team: 0 | 1; ready: boolean; isHost: boolean };
 type Room = { code: string; playerCount: 4 | 6; hostPlayerId: string; players: Player[] };
 type RoomResponse = { room: Room; playerId: string };
-const API = "/api";
+const API = "/api";\nconst SESSION_KEY = "sri-lankan-304-session";\ntype SavedSession = { roomCode: string; playerId: string; playerName: string };
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API}${path}`, { method: body === undefined ? "GET" : "POST", headers: body === undefined ? undefined : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await response.json() as T & { error?: string };
@@ -25,6 +25,23 @@ function App() {
   const [copied, setCopied] = useState(false);
   const displayName = playerName.trim();
   useEffect(() => {
+    let session: SavedSession | null = null;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw) session = JSON.parse(raw) as SavedSession;
+    } catch { localStorage.removeItem(SESSION_KEY); }
+    if (!session?.roomCode || !session.playerId) return;
+    void request<{ room: Room; playerId: string; game: GameView | null }>(`/rooms/${session.roomCode}/reconnect`, { playerId: session.playerId })
+      .then((result) => {
+        setPlayerName(session!.playerName || "");
+        setRoom(result.room);
+        setPlayerId(result.playerId);
+        setGame(result.game);
+        setScreen(result.game ? "game" : "lobby");
+      })
+      .catch(() => localStorage.removeItem(SESSION_KEY));
+  }, []);
+  useEffect(() => {
     if ((screen !== "lobby" && screen !== "game") || !room || !playerId) return;
     const events = new EventSource(`${API}/rooms/${room.code}/events?playerId=${encodeURIComponent(playerId)}`);
     events.addEventListener("room", (event) => setRoom(JSON.parse((event as MessageEvent<string>).data) as Room));
@@ -35,7 +52,7 @@ function App() {
   async function createRoom() {
     if (!displayName) { setError("Please enter your display name."); return; }
     setLoading(true); setError("");
-    try { const result = await request<RoomResponse>("/rooms", { name: displayName, playerCount }); setRoom(result.room); setPlayerId(result.playerId); setScreen("lobby"); }
+    try { const result = await request<RoomResponse>("/rooms", { name: displayName, playerCount }); setRoom(result.room); setPlayerId(result.playerId); localStorage.setItem(SESSION_KEY, JSON.stringify({ roomCode: result.room.code, playerId: result.playerId, playerName: displayName })); setScreen("lobby"); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to create room."); } finally { setLoading(false); }
   }
   async function joinRoom() {
