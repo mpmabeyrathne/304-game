@@ -92,9 +92,14 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
 
   const wrongTurn = await post(`/rooms/${roomCode}/game/bid`, { playerId: players[0].playerId, amount: 200 });
   assert.equal(wrongTurn.response.status, 409);
-  const validBid = await post(`/rooms/${roomCode}/game/bid`, { playerId: players[1].playerId, amount: 200 });
+  const bidAction = { playerId: players[1].playerId, amount: 200, actionId: "bid-retry-12345" };
+  const validBid = await post(`/rooms/${roomCode}/game/bid`, bidAction);
   assert.equal(validBid.response.status, 200);
   assert.equal(validBid.data.game.winningBid.amount, 200);
+  const retriedBid = await post(`/rooms/${roomCode}/game/bid`, bidAction);
+  assert.equal(retriedBid.response.status, 200);
+  assert.equal(retriedBid.data.duplicate, true);
+  assert.equal(retriedBid.data.game.winningBid.amount, 200);
 
   const reconnect = await post(`/rooms/${roomCode}/reconnect`, { playerId: players[0].playerId });
   assert.equal(reconnect.response.status, 200);
@@ -107,6 +112,22 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
   const invalidReconnect = await post(`/rooms/${roomCode}/reconnect`, { playerId: "unknown-player" });
   assert.equal(invalidReconnect.response.status, 403);
 
+  for (const playerIndex of [2, 3, 0]) {
+    const passed = await post(`/rooms/${roomCode}/game/pass`, { playerId: players[playerIndex].playerId });
+    assert.equal(passed.response.status, 200);
+  }
+  const trumpReconnect = await post(`/rooms/${roomCode}/reconnect`, { playerId: players[1].playerId });
+  assert.equal(trumpReconnect.response.status, 200);
+  assert.equal(trumpReconnect.data.game.phase, "trump-selection");
+  const bidderState = await fetch(`${baseUrl}/rooms/${roomCode}/state?playerId=${players[1].playerId}&sessionToken=${sessions.get(players[1].playerId)}`);
+  const bidderGame = (await bidderState.json()).game;
+  const selectedTrump = await post(`/rooms/${roomCode}/game/trump`, { playerId: players[1].playerId, cardId: bidderGame.hand[0].id });
+  assert.equal(selectedTrump.response.status, 200);
+  assert.equal(selectedTrump.data.game.phase, "playing");
+  const playingReconnect = await post(`/rooms/${roomCode}/reconnect`, { playerId: players[2].playerId });
+  assert.equal(playingReconnect.response.status, 200);
+  assert.equal(playingReconnect.data.game.phase, "playing");
+
   await stopServer();
   startServer();
   await waitForServer();
@@ -114,7 +135,7 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
   const restored = await post(`/rooms/${roomCode}/reconnect`, { playerId: players[0].playerId });
   assert.equal(restored.response.status, 200);
   assert.equal(restored.data.room.players.length, 4);
-  assert.equal(restored.data.game.phase, "bidding");
-  assert.equal(restored.data.game.hand.length, 3);
+  assert.equal(restored.data.game.phase, "playing");
+  assert.ok(restored.data.game.hand.length >= 1);
   assert.equal(restored.data.game.winningBid.amount, 200);
 });
