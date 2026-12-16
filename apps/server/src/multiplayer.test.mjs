@@ -127,6 +127,7 @@ async function completeOnlineRound({ request, playerCount }) {
   });
   assert.equal(trumpSelection.status, 200);
   assert.equal(trumpSelection.data.game.phase, "playing");
+  state = trumpSelection.data.game;
 
   // Play through every trick using each player's private view and a legal follow-suit choice.
   let playedCards = 0;
