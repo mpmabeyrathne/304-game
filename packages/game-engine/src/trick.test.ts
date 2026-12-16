@@ -125,6 +125,28 @@ describe("304 trick play", () => {
     expect(cut.trumpIndicator).toBeNull();
   });
 
+  it("still requires the bidder to use the indicator to cut on later tricks", () => {
+    const fullHands = makeHands(4);
+    const bidder = 0;
+    const indicator = fullHands[bidder]!.find((card) => card.suit === "spades")!;
+    const hands = fullHands.map((hand, index) =>
+      index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand,
+    );
+    const initial = createTrickState(4, hands, "spades", 3, { playerIndex: bidder, card: indicator }, false, false);
+    const lead = hands[3]!.find((card) => card.suit !== "spades")!;
+    const afterLead = playCard(initial, 3, lead.id);
+    const bidderCannotFollow = afterLead.hands[bidder]!.filter((card) => card.suit !== afterLead.leadSuit);
+    const adjusted = { ...afterLead, hands: afterLead.hands.map((hand, index) => index === bidder ? bidderCannotFollow : hand) };
+    const otherTrump = bidderCannotFollow.find((card) => card.suit === "spades");
+
+    if (otherTrump) {
+      expect(() => playCard(adjusted, bidder, otherTrump.id)).toThrow(/must use the trump indicator/);
+    }
+    const cut = playCard(adjusted, bidder, indicator.id);
+    expect(cut.trumpRevealed).toBe(true);
+    expect(cut.trumpIndicator).toBeNull();
+  });
+
   it("allows the bidder to lead an ordinary trump card from the second trick", () => {
     const fullHands = makeHands(4);
     const bidder = 0;
