@@ -1290,3 +1290,171 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     margin-left: -5px !important; padding: 5px !important;
   }
 }
+
+
+/* Final card clarity: readable, separated cards instead of tightly overlapped thumbnails */
+.premium-game-scene.players-4 .local-action-panel {
+  width: min(94%, 900px) !important;
+  max-width: none !important;
+  padding: 12px 18px 16px !important;
+}
+.premium-game-scene.players-4 .local-hand {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  align-items: flex-end !important;
+  gap: 9px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 10px auto !important;
+  padding: 16px 12px 12px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.premium-game-scene.players-4 .local-hand .local-card {
+  position: relative !important;
+  flex: 0 0 76px !important;
+  width: 76px !important;
+  min-width: 76px !important;
+  height: 112px !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  scroll-snap-align: center;
+  overflow: hidden !important;
+  border: 1px solid #d6c9a7 !important;
+  border-radius: 9px !important;
+  background: #fffdf5 !important;
+  box-shadow: 0 5px 12px #0008, inset 0 0 0 2px #fff !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-corner,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-corner {
+  z-index: 4 !important;
+  gap: 2px !important;
+  line-height: 1 !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-corner b,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-corner b {
+  font-size: 23px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-corner i,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-corner i {
+  font-size: 20px !important;
+  line-height: 1 !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-corner-top,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-corner-top {
+  top: 7px !important; left: 8px !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-corner-bottom,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-corner-bottom {
+  right: 8px !important; bottom: 7px !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-pips,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-pips {
+  inset: 29px 10px 27px !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  color: currentColor !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-pips.pips-A,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-pips.pips-A {
+  inset: 0 !important;
+  font-size: 48px !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-portrait,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-portrait {
+  inset: 27px 9px 25px !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card .premium-card-portrait b,
+.premium-online-scene.players-4 .online-hand .online-card .premium-card-portrait b {
+  width: 43px !important; height: 43px !important; font-size: 29px !important;
+}
+.premium-game-scene.players-4 .local-hand .local-card.is-selected {
+  transform: translateY(-12px) !important;
+}
+.premium-game-scene.players-4 .local-play-slot .local-card {
+  flex: 0 0 86px !important;
+  width: 86px !important;
+  height: 124px !important;
+  min-width: 86px !important;
+  padding: 8px !important;
+  border-radius: 9px !important;
+  background: #fffdf5 !important;
+  box-shadow: 0 7px 16px #0009, inset 0 0 0 2px #fff !important;
+}
+.premium-game-scene.players-4 .local-play-slot .local-card .premium-card-corner b { font-size: 21px !important; }
+.premium-game-scene.players-4 .local-play-slot .local-card .premium-card-corner i { font-size: 18px !important; }
+.premium-game-scene.players-4 .local-play-slot .local-card .premium-card-pips { font-size: 19px !important; }
+.premium-game-scene.players-4 .local-play-slot .local-card .premium-card-pips.pips-A { font-size: 40px !important; }
+
+.premium-online-scene.players-4 .online-hand {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+  align-items: flex-end !important;
+  gap: 9px !important;
+  width: 100% !important;
+  padding: 16px 12px 12px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.premium-online-scene.players-4 .online-hand .online-card {
+  flex: 0 0 76px !important;
+  width: 76px !important;
+  min-width: 76px !important;
+  height: 112px !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  scroll-snap-align: center;
+  overflow: hidden !important;
+  border: 1px solid #d6c9a7 !important;
+  border-radius: 9px !important;
+  background: #fffdf5 !important;
+  box-shadow: 0 5px 12px #0008, inset 0 0 0 2px #fff !important;
+}
+.premium-online-scene.players-4 .online-played-face {
+  width: 86px !important;
+  height: 124px !important;
+  min-width: 86px !important;
+  padding: 8px !important;
+  background: #fffdf5 !important;
+  box-shadow: 0 7px 16px #0009, inset 0 0 0 2px #fff !important;
+}
+@media (max-width: 760px) {
+  .premium-game-scene.players-4>.local-action-panel { width: 96% !important; padding: 9px 8px 12px !important; }
+  .premium-game-scene.players-4 .local-hand { gap: 7px !important; padding: 12px 8px 10px !important; }
+  .premium-game-scene.players-4 .local-hand .local-card,
+  .premium-online-scene.players-4 .online-hand .online-card {
+    flex-basis: 66px !important; width: 66px !important; min-width: 66px !important;
+    height: 98px !important; margin: 0 !important; padding: 6px !important;
+  }
+  .premium-game-scene.players-4 .local-hand .local-card .premium-card-corner b,
+  .premium-online-scene.players-4 .online-hand .online-card .premium-card-corner b { font-size: 20px !important; }
+  .premium-game-scene.players-4 .local-hand .local-card .premium-card-corner i,
+  .premium-online-scene.players-4 .online-hand .online-card .premium-card-corner i { font-size: 17px !important; }
+  .premium-game-scene.players-4 .local-hand .local-card .premium-card-pips,
+  .premium-online-scene.players-4 .online-hand .online-card .premium-card-pips { inset: 26px 8px 24px !important; font-size: 19px !important; }
+  .premium-game-scene.players-4 .local-hand .local-card .premium-card-pips.pips-A,
+  .premium-online-scene.players-4 .online-hand .online-card .premium-card-pips.pips-A { inset: 0 !important; font-size: 40px !important; }
+  .premium-game-scene.players-4 .local-play-slot .local-card,
+  .premium-online-scene.players-4 .online-played-face {
+    flex-basis: 68px !important; width: 68px !important; min-width: 68px !important; height: 98px !important;
+  }
+}
+@media (max-width: 430px) {
+  .premium-game-scene.players-4 .local-hand .local-card,
+  .premium-online-scene.players-4 .online-hand .online-card {
+    flex-basis: 60px !important; width: 60px !important; min-width: 60px !important; height: 90px !important;
+  }
+  .premium-game-scene.players-4 .local-play-slot .local-card,
+  .premium-online-scene.players-4 .online-played-face {
+    flex-basis: 58px !important; width: 58px !important; min-width: 58px !important; height: 84px !important;
+  }
+}
