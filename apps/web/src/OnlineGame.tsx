@@ -2,7 +2,7 @@ import { useState } from "react";
 
 type Card = { id: string; suit: string; rank: string };
 type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean };
-type GameView = {
+export type GameView = {
   phase: "bidding" | "trump-selection" | "playing" | "complete" | "redeal";
   roundNumber: number;
   playerCount: 4 | 6;
