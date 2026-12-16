@@ -23,7 +23,6 @@ export type GameView = {
 };
 type Props = { roomCode: string; playerId: string; sessionToken: string; game: GameView | null; isHost: boolean; onExit: () => void; onGameUpdate: (game: GameView) => void };
 
-const suitSymbols: Record<string, string> = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 const suitNames: Record<string, string> = { hearts: "Hearts", diamonds: "Diamonds", clubs: "Clubs", spades: "Spades" };
 const phaseNames: Record<GameView["phase"], string> = {
   bidding: "Bidding",

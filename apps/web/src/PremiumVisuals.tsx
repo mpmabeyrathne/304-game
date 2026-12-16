@@ -71,7 +71,7 @@ export function PremiumCardBack({ className = "premium-card-back", size = "table
 }
 
 export function PlayerAvatar({ name, team, host = false }: { name: string; team: 0 | 1; host?: boolean }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+  const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
   return (
     <span className={`premium-avatar-art team-${team === 0 ? "a" : "b"}`} aria-hidden="true">
       <span className="premium-avatar-initials">{initials}</span>
