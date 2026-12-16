@@ -15,7 +15,7 @@ export type GameView = {
   trumpSuit: string | null;
   reservedTrumpCard: Card | null;
   trick: { leaderPlayerIndex: number; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] } | null;
-  completedTricks: { winnerPlayerIndex: number }[];
+  completedTricks: { winnerPlayerIndex: number; leadSuit?: string; plays?: { playerIndex: number; card: Card | null; faceDown: boolean }[] }[];
   score: { teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" } | null;
   matchScore: Record<0 | 1, number>;
   roundHistory: { roundNumber: number; teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" }[];
@@ -131,8 +131,8 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                     {game.trick.plays.map((play) => (
                       <div className="online-played-card" key={play.playerIndex}>
                         <small>{game.players[play.playerIndex]?.name ?? `Player ${play.playerIndex + 1}`}</small>
-                        <div className={`online-played-face ${play.card && (play.card.suit === "hearts" || play.card.suit === "diamonds") ? "is-red" : ""}`}>
-                          {play.card ? <><strong>{play.card.rank}</strong><span>{suitSymbols[play.card.suit] ?? "?"}</span></> : <span>?</span>}
+                        <div className={`online-played-face ${play.card && (play.card.suit === "hearts" || play.card.suit === "diamonds") ? "is-red" : ""} ${play.faceDown ? "is-hidden" : ""}`}>
+                          {play.card ? <><strong>{play.card.rank}</strong><span>{suitSymbols[play.card.suit] ?? "?"}</span></> : <span aria-label="Face-down card">▧</span>}
                         </div>
                       </div>
                     ))}
@@ -146,6 +146,8 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                 <span>{currentPlayer ? `${currentPlayer.name}’s turn` : phaseNames[game.phase]}</span>
               </div>
             </div>
+
+            {game.completedTricks.length > 0 && <section className="online-trick-history"><div className="online-history-heading"><span className="online-section-eyebrow">ROUND DETAILS</span><h3>Completed tricks</h3></div>{game.completedTricks.map((completed, trickIndex) => <div className="online-completed-trick" key={trickIndex}><div className="online-completed-trick-heading"><strong>Trick {trickIndex + 1}</strong><span>Winner: {game.players[completed.winnerPlayerIndex]?.name ?? `Player ${completed.winnerPlayerIndex + 1}`}</span></div><div className="online-completed-plays">{(completed.plays ?? []).map((play) => <div className="online-completed-play" key={play.playerIndex}><small>{game.players[play.playerIndex]?.name ?? `Player ${play.playerIndex + 1}`}</small><span className={play.card && (play.card.suit === "hearts" || play.card.suit === "diamonds") ? "is-red" : ""}>{play.card ? `${play.card.rank}${suitSymbols[play.card.suit] ?? "?"}` : "Face down"}</span></div>)}</div></div>)}</section>}
 
             <div className="online-hand-section">
               <div className="online-hand-heading"><div><span className="online-section-eyebrow">YOUR HAND</span><h2>Your cards <span>{game.hand.length + (game.reservedTrumpCard ? 1 : 0)}</span></h2></div><span>{myTurn ? "Your move" : "Cards hidden from other players"}</span></div>
