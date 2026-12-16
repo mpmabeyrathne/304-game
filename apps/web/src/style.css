@@ -719,3 +719,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   .premium-seated-person .person-arm{left:0;top:16px;width:23px;height:6px}
   .premium-seated-person .person-leg{left:4px;width:17px;height:7px}
 }
+
+.premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip em,
+.premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip .local-card-count,
+.premium-online-scene.players-4>.online-player-strip.players-4 .online-player-presence{display:none}
+.premium-online-scene.players-4>.online-player-strip.players-4 .online-turn-tag{position:absolute;right:5px;bottom:3px;font-size:6px}
