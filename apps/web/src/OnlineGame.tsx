@@ -153,7 +153,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
 
             <div className="online-felt-table">
               <div className="online-felt-topline"><span>ROUND {game.roundNumber}</span><span>{game.completedTricks.length} / {tricksTotal} TRICKS</span></div>
-              {game.trick?.trumpRevealed && game.trumpSuit && game.revealedTrumpIndicator && <div className="trump-reveal-panel online-trump-reveal">
+              {game.trumpSuit && game.revealedTrumpIndicator && <div className="trump-reveal-panel online-trump-reveal">
                 <div className="trump-reveal-suit"><span className="trump-reveal-label">TRUMP SUIT</span><strong>{({ hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" } as Record<string, string>)[game.trumpSuit]} {suitNames[game.trumpSuit]}</strong></div>
                 <div className="trump-reveal-indicator"><span className="trump-reveal-label">WINNING BIDDER’S FACE-DOWN CARD</span><PremiumCardFace card={game.revealedTrumpIndicator} className="online-played-face" size="table" /></div>
               </div>}
