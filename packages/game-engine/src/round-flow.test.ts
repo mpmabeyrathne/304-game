@@ -76,17 +76,20 @@ describe("complete 304 round flow", () => {
         ? hand.find((held) => held.suit === leadSuit)
         : undefined;
       const indicator = state.currentTrick.trumpIndicator;
-      const ownsReservedIndicator =
-        indicator?.playerIndex === currentPlayer &&
-        !state.currentTrick.trumpRevealed;
-      const canUseIndicatorAsCut =
-        ownsReservedIndicator &&
+      const indicatorCard =
+        indicator?.playerIndex === currentPlayer && !state.currentTrick.trumpRevealed
+          ? indicator.card
+          : undefined;
+      const cutCard =
+        indicatorCard &&
         leadSuit !== null &&
-        indicator.card.suit !== leadSuit &&
-        followingCard === undefined;
+        indicatorCard.suit !== leadSuit &&
+        followingCard === undefined
+          ? indicatorCard
+          : undefined;
       const card = followingCard ??
-        (canUseIndicatorAsCut ? indicator.card : undefined) ??
-        (!state.currentTrick.trumpRevealed && ownsReservedIndicator
+        cutCard ??
+        (indicatorCard
           ? hand.find((held) => held.suit !== state.currentTrick.trumpSuit)
           : undefined) ??
         hand[0];
