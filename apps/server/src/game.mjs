@@ -129,8 +129,8 @@ export function getPlayerGameView(room, playerId) {
       leadSuit: result.leadSuit,
       plays: result.plays.map((play) => ({
         playerIndex: play.playerIndex,
-        card: play.faceDown && play.card.suit !== result.trumpSuit && play.playerIndex !== index ? null : play.card,
-        faceDown: play.faceDown && play.card.suit !== result.trumpSuit && play.playerIndex !== index,
+        card: play.faceDown && !state.currentTrick.trumpRevealed && play.playerIndex !== index ? null : play.card,
+        faceDown: play.faceDown && !state.currentTrick.trumpRevealed && play.playerIndex !== index,
       })),
     }));
     winningBid = state.round.winningBid;

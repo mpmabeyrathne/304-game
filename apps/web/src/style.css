@@ -250,3 +250,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .local-history-cards b,.online-history-cards b{display:grid;place-items:center;min-width:38px;min-height:48px;padding:5px;border:1px solid #ffffff20;border-radius:6px;background:#f3efe5;color:#202820;font-size:15px}
 .local-history-cards b.red,.online-history-cards b.is-red{color:#b63d37}
 .online-history-cards b.is-hidden{background:#26342a;color:#c7b98e;font-size:8px}
+
+.local-card-back{align-items:center;justify-content:center;border:4px double #d9b56a;background:repeating-linear-gradient(45deg,#244d38,#244d38 5px,#1b3f2d 5px,#1b3f2d 10px);color:#e7c77e}.local-card-back span{font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:800;letter-spacing:.08em}.online-played-face.is-hidden{align-items:center;justify-content:center;border:4px double #d9b56a;background:repeating-linear-gradient(45deg,#244d38,#244d38 5px,#1b3f2d 5px,#1b3f2d 10px);color:#e7c77e}.online-played-face.is-hidden span{align-self:center;color:#e7c77e;font-size:17px;font-weight:800}
+
+.local-history-cards b.is-hidden{border:3px double #d9b56a;background:repeating-linear-gradient(45deg,#244d38,#244d38 4px,#1b3f2d 4px,#1b3f2d 8px);color:#e7c77e;font-size:10px}

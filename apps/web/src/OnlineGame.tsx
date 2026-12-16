@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Card = { id: string; suit: string; rank: string };
 type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean; isOnline?: boolean };
@@ -46,8 +46,31 @@ function CardTile({ card, disabled, onClick, hint }: { card: Card; disabled: boo
 export default function OnlineGame({ roomCode, playerId, sessionToken, game, isHost, onExit, onGameUpdate }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showRecentTrick, setShowRecentTrick] = useState(false);
+  const previousTrickCount = useRef(game?.completedTricks.length ?? 0);
+  const revealTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const count = game?.completedTricks.length ?? 0;
+    if (count > previousTrickCount.current) {
+      previousTrickCount.current = count;
+      setShowRecentTrick(true);
+      if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
+      revealTimer.current = window.setTimeout(() => {
+        setShowRecentTrick(false);
+        revealTimer.current = null;
+      }, 1400);
+    } else if (count < previousTrickCount.current) {
+      previousTrickCount.current = count;
+      setShowRecentTrick(false);
+    }
+    return () => {
+      if (revealTimer.current !== null) window.clearTimeout(revealTimer.current);
+    };
+  }, [game?.completedTricks.length]);
 
   async function act(action: string, payload: Record<string, unknown> = {}) {
+    if (showRecentTrick) return;
     setBusy(true);
     setError("");
     try {
@@ -74,6 +97,8 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
   const bids = [...Array.from({ length: 11 }, (_, index) => 200 + index * 10), 304]
     .filter((amount) => !game.winningBid || (amount === 304 ? amount > game.winningBid.amount : amount >= game.winningBid.amount + 10));
   const tricksTotal = 24 / game.playerCount;
+  const recentTrick = showRecentTrick ? game.completedTricks[game.completedTricks.length - 1] ?? null : null;
+  const visiblePlays = recentTrick?.plays ?? game.trick?.plays ?? [];
   const isRoundOver = game.phase === "complete" || game.phase === "redeal";
 
   return (
@@ -126,13 +151,13 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
               <div className="online-felt-topline"><span>ROUND {game.roundNumber}</span><span>{game.completedTricks.length} / {tricksTotal} TRICKS</span></div>
               <div className="online-trick-area">
                 <div className="online-table-watermark">304</div>
-                {game.trick && game.trick.plays.length > 0 ? (
+                {visiblePlays.length > 0 ? (
                   <div className="online-trick-cards">
-                    {game.trick.plays.map((play) => (
+                    {visiblePlays.map((play) => (
                       <div className="online-played-card" key={play.playerIndex}>
                         <small>{game.players[play.playerIndex]?.name ?? `Player ${play.playerIndex + 1}`}</small>
-                        <div className={`online-played-face ${play.card && (play.card.suit === "hearts" || play.card.suit === "diamonds") ? "is-red" : ""}`}>
-                          {play.card ? <><strong>{play.card.rank}</strong><span>{suitSymbols[play.card.suit] ?? "?"}</span></> : <span>?</span>}
+                        <div className={`online-played-face ${play.card && (play.card.suit === "hearts" || play.card.suit === "diamonds") ? "is-red" : ""} ${!play.card && play.faceDown ? "is-hidden" : ""}`}>
+                          {play.card ? <><strong>{play.card.rank}</strong><span>{suitSymbols[play.card.suit] ?? "?"}</span></> : <span>{play.faceDown ? "304" : "?"}</span>}
                         </div>
                       </div>
                     ))}
@@ -143,7 +168,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
               </div>
               <div className="online-felt-footer">
                 <span>{game.phase === "playing" ? `Trump · ${game.trumpSuit ? suitNames[game.trumpSuit] : "Closed"}` : game.winningBid ? `Winning bid · ${game.winningBid.amount}` : "304 points on the table"}</span>
-                <span>{currentPlayer ? `${currentPlayer.name}’s turn` : phaseNames[game.phase]}</span>
+                <span>{showRecentTrick ? "Trick complete" : currentPlayer ? `${currentPlayer.name}’s turn` : phaseNames[game.phase]}</span>
               </div>
             </div>
 
@@ -160,8 +185,8 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
             <div className="online-hand-section">
               <div className="online-hand-heading"><div><span className="online-section-eyebrow">YOUR HAND</span><h2>Your cards <span>{game.hand.length + (game.reservedTrumpCard ? 1 : 0)}</span></h2></div><span>{myTurn ? "Your move" : "Cards hidden from other players"}</span></div>
               <div className="online-hand">
-                {game.hand.map((card) => <CardTile key={card.id} card={card} disabled={busy || !myTurn || (game.phase !== "playing" && game.phase !== "trump-selection")} onClick={() => void act(game.phase === "trump-selection" ? "trump" : "play", { cardId: card.id })} />)}
-                {game.reservedTrumpCard && <CardTile card={game.reservedTrumpCard} disabled={busy || !myTurn || game.phase !== "playing"} hint="Trump indicator" onClick={() => void act("play", { cardId: game.reservedTrumpCard?.id })} />}
+                {game.hand.map((card) => <CardTile key={card.id} card={card} disabled={busy || showRecentTrick || !myTurn || (game.phase !== "playing" && game.phase !== "trump-selection")} onClick={() => void act(game.phase === "trump-selection" ? "trump" : "play", { cardId: card.id })} />)}
+                {game.reservedTrumpCard && <CardTile card={game.reservedTrumpCard} disabled={busy || showRecentTrick || !myTurn || game.phase !== "playing"} hint="Trump indicator" onClick={() => void act("play", { cardId: game.reservedTrumpCard?.id })} />}
                 {game.hand.length === 0 && !game.reservedTrumpCard && <p className="online-muted">No cards remaining in your hand.</p>}
               </div>
               {game.phase === "trump-selection" && myTurn && <p className="online-hand-hint">Choose one card. Its suit will become trump for this round.</p>}
@@ -173,7 +198,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
         <aside className="online-actions">
           <div className="online-action-heading"><span className="online-section-eyebrow">YOUR NEXT MOVE</span><h2>{myTurn ? "You’re up." : "Hold your hand."}</h2></div>
           <p className="online-action-description">{myTurn ? game.phase === "bidding" ? "Choose a bid or pass. Make it count." : game.phase === "trump-selection" ? "Pick a card to decide the trump suit." : game.phase === "playing" ? "Choose a legal card from your hand." : "This round is complete." : currentPlayer ? `Waiting for ${currentPlayer.name} to play. You can follow the table below.` : "Waiting for the next round to begin."}</p>
-          {game.phase === "bidding" && myTurn && <div className="online-bid-section"><div className="online-action-label">SELECT YOUR BID</div><div className="online-bid-options">{bids.map((amount) => <button key={amount} disabled={busy} onClick={() => void act("bid", { amount })}>{amount}</button>)}<button className="online-pass-button" disabled={busy} onClick={() => void act("pass")}>Pass</button></div></div>}
+          {game.phase === "bidding" && myTurn && <div className="online-bid-section"><div className="online-action-label">SELECT YOUR BID</div><div className="online-bid-options">{bids.map((amount) => <button key={amount} disabled={busy || showRecentTrick} onClick={() => void act("bid", { amount })}>{amount}</button>)}<button className="online-pass-button" disabled={busy || showRecentTrick} onClick={() => void act("pass")}>Pass</button></div></div>}
           {game.phase === "trump-selection" && myTurn && <div className="online-action-callout"><span>♣</span><div><strong>Choose your trump</strong><small>Tap any card in your hand to set its suit.</small></div></div>}
           {game.phase === "playing" && myTurn && <div className="online-action-callout"><span>↗</span><div><strong>Play a card</strong><small>Your playable cards are shown below the table.</small></div></div>}
           {game.phase === "redeal" && isHost && <button className="primary-button full-button" disabled={busy} onClick={() => void act("next-round")}>Deal again <span>→</span></button>}
