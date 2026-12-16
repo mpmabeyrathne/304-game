@@ -100,7 +100,12 @@ function findPlayer(room, id) {
   return player;
 }
 function requirePlayerSession(room, playerId, sessionToken) {
-  const player = findPlayer(room, playerId);
+  let player;
+  try { player = findPlayer(room, playerId); }
+  catch (error) {
+    if (error.status === 404) throw Object.assign(new Error("Invalid player session. Please reconnect."), { status: 403 });
+    throw error;
+  }
   if (typeof sessionToken !== "string" || !/^[a-f0-9]{64}$/i.test(sessionToken)) {
     throw Object.assign(new Error("A valid player session is required. Please reconnect."), { status: 403 });
   }
