@@ -5,7 +5,6 @@ import {
   createRoundFlow,
   passInRound,
   playInRound,
-  SUITS,
   type Card,
   type PlayerCount,
   type RoundFlowState,
@@ -133,8 +132,8 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     const bid = state.bidding.highestBid;
     const current = state.bidding.currentPlayerIndex;
     const minimum = bid ? Math.min(304, bid.amount + 10) : 200;
-    const bids = Array.from({ length: Math.max(0, Math.floor((304 - minimum) / 10) + 1) }, (_, index) => minimum + index * 10).filter((amount) => amount <= 300);
-    if (minimum <= 304 && (minimum === 304 || bids.length === 0)) bids.push(304);
+    const bids = Array.from({ length: Math.max(0, Math.floor((300 - minimum) / 10) + 1) }, (_, index) => minimum + index * 10).filter((amount) => amount <= 300);
+    if (minimum <= 304) bids.push(304);
     return <section className="local-action-panel">
       <div className="local-eyebrow">BIDDING · PLAYER {current + 1}'S TURN</div>
       <h2>{playerName(current)}, place your bid</h2>
