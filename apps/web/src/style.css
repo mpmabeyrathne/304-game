@@ -64,3 +64,12 @@
 .online-round-info strong { font-size: .85rem; }
 @media (max-width: 850px) { .online-game-layout { grid-template-columns: 1fr; } .online-actions { position: static; } }
 @media (max-width: 560px) { .online-game { padding-top: 28px; } .online-table, .online-actions { padding: 14px; } .online-game-header { align-items: center; } .online-card { min-width: 64px; min-height: 98px; } }
+
+
+/* Multiplayer round history */
+.online-history { margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.1); }
+.online-history h3 { margin: 0 0 12px; font-size: .95rem; }
+.online-history-entry { display: flex; flex-direction: column; gap: 5px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.online-history-entry:last-child { border-bottom: 0; }
+.online-history-entry strong { font-size: .85rem; }
+.online-history-entry span, .online-history-entry small { color: var(--muted, #a4aca5); font-size: .78rem; }

@@ -42,11 +42,16 @@ describe("complete 304 round flow", () => {
     expect(() => createRoundFlow(4, 0, [0, 0, 0, 1])).toThrow(/same number/);
   });
 
-  it("moves to redeal when everyone passes", () => {
-    let state = createRoundFlow(4, 0, [0, 1, 0, 1], createDeck());
-    for (let i = 0; i < 4; i += 1) {
+  it.each([4, 6] as const)("moves to redeal when all %i players pass", (playerCount) => {
+    let state = createRoundFlow(
+      playerCount,
+      0,
+      Array.from({ length: playerCount }, (_, index) => (index % 2) as 0 | 1),
+      createDeck(),
+    );
+    for (let i = 0; i < playerCount; i += 1) {
       const next = passInRound(state);
-      if (i < 3) {
+      if (i < playerCount - 1) {
         expect(next.phase).toBe("bidding");
         state = next as typeof state;
       } else {
