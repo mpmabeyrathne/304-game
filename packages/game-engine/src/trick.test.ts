@@ -64,6 +64,22 @@ describe("304 trick play", () => {
     expect(getTrickView(afterHiddenPlay, 2).trumpSuit).toBeNull();
   });
 
+  it("reveals previously face-down cards once trump is revealed", () => {
+    const hands = makeHands(4);
+    const leadCard = hands[0]![0]!;
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const).find((suit) => suit !== leadCard.suit)!;
+    const afterLead = playCard(createTrickState(4, hands, trumpSuit, 0), 0, leadCard.id);
+    const unableToFollow = afterLead.hands[1]!.filter((card) => card.suit !== afterLead.leadSuit);
+    const adjusted = { ...afterLead, hands: afterLead.hands.map((hand, index) => index === 1 ? unableToFollow : hand) };
+    const hiddenCard = unableToFollow.find((card) => card.suit !== trumpSuit)!;
+    const hiddenState = playCard(adjusted, 1, hiddenCard.id);
+    const revealedState = { ...hiddenState, trumpRevealed: true };
+
+    expect(getTrickView(hiddenState, 2).plays[1]!.card).toBeNull();
+    expect(getTrickView(revealedState, 2).plays[1]!.card?.id).toBe(hiddenCard.id);
+    expect(getTrickView(revealedState, 2).plays[1]!.faceDown).toBe(false);
+  });
+
   it("does not reveal trump when a player leads the trump suit normally", () => {
     const hands = makeHands(4);
     const trump = hands[0]!.find((card) => card.suit === "spades")!;
