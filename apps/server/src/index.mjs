@@ -15,11 +15,17 @@ function publicRoom(room) {
   return { code: room.code, playerCount: room.playerCount, hostPlayerId: room.hostPlayerId, players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost })) };
 }
 function publish(room) {
-  const roomPayload = `event: room\ndata: ${JSON.stringify(publicRoom(room))}\n\n`;
+  const roomPayload = `event: room
+data: ${JSON.stringify(publicRoom(room))}
+
+`;
   for (const client of clients.get(room.code) ?? []) {
     client.response.write(roomPayload);
     if (room.gameState) {
-      client.response.write(`event: game\ndata: ${JSON.stringify(getPlayerGameView(room, client.playerId))}\n\n`);
+      client.response.write(`event: game
+data: ${JSON.stringify(getPlayerGameView(room, client.playerId))}
+
+`);
     }
   }
   room.updatedAt = Date.now();
@@ -48,7 +54,7 @@ function removePlayer(room, playerId) {
   room.players = room.players.filter((player) => player.id !== playerId);
   if (!room.players.length) {
     rooms.delete(room.code);
-    for (const response of clients.get(room.code) ?? []) response.end();
+    for (const client of clients.get(room.code) ?? []) client.response.end();
     clients.delete(room.code);
     return;
   }
@@ -69,12 +75,20 @@ const server = createServer(async (request, response) => {
     const playerId = url.searchParams.get("playerId") || "";
     try { findPlayer(room, playerId); } catch (error) { return sendJson(response, error.status || 403, { error: error.message }); }
     response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
-    response.write(`event: room\ndata: ${JSON.stringify(publicRoom(room))}\n\n`);
-    if (room.gameState) response.write(`event: game\ndata: ${JSON.stringify(getPlayerGameView(room, playerId))}\n\n`);
+    response.write(`event: room
+data: ${JSON.stringify(publicRoom(room))}
+
+`);
+    if (room.gameState) response.write(`event: game
+data: ${JSON.stringify(getPlayerGameView(room, playerId))}
+
+`);
     if (!clients.has(room.code)) clients.set(room.code, new Set());
     const client = { response, playerId };
     clients.get(room.code).add(client);
-    const heartbeat = setInterval(() => response.write(": keep-alive\n\n"), 20000);
+    const heartbeat = setInterval(() => response.write(": keep-alive
+
+"), 20000);
     request.on("close", () => { clearInterval(heartbeat); const listeners = clients.get(room.code); listeners?.delete(client); if (listeners?.size === 0) clients.delete(room.code); });
     return;
   }
@@ -127,7 +141,9 @@ const server = createServer(async (request, response) => {
     }
     const leave = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/leave$/i);
     if (request.method === "POST" && leave) {
-      const room = findRoom(leave[1]); findPlayer(room, body.playerId);\n      if (room.gameState && room.gameState.phase !== "complete" && room.gameState.phase !== "redeal") return sendJson(response, 409, { error: "Finish the current round before leaving the room." });\n      removePlayer(room, body.playerId);
+      const room = findRoom(leave[1]); findPlayer(room, body.playerId);
+      if (room.gameState && room.gameState.phase !== "complete" && room.gameState.phase !== "redeal") return sendJson(response, 409, { error: "Finish the current round before leaving the room." });
+      removePlayer(room, body.playerId);
       return sendJson(response, 200, { ok: true });
     }
     return sendJson(response, 404, { error: "Endpoint not found." });
