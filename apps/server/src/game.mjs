@@ -79,6 +79,7 @@ export function getPlayerGameView(room, playerId) {
   let hand = [];
   let currentPlayerIndex = null;
   let trumpSuit = null;
+  let reservedTrumpCard = null;
   let trick = null;
   let completedTricks = [];
   let winningBid = state.bidding.highestBid;
@@ -91,14 +92,15 @@ export function getPlayerGameView(room, playerId) {
     hand = state.currentTrick.hands[index] || [];
     currentPlayerIndex = (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % state.playerCount;
     trumpSuit = state.currentTrick.trumpRevealed ? state.currentTrick.trumpSuit : null;
+    if (state.currentTrick.trumpIndicator?.playerIndex === index) reservedTrumpCard = state.currentTrick.trumpIndicator.card;
     trick = getTrickView(state.currentTrick, index);
     completedTricks = state.completedTricks.map((result) => ({
       winnerPlayerIndex: result.winnerPlayerIndex,
       leadSuit: result.leadSuit,
       plays: result.plays.map((play) => ({
         playerIndex: play.playerIndex,
-        card: play.faceDown && play.playerIndex !== index ? null : play.card,
-        faceDown: play.faceDown && play.playerIndex !== index,
+        card: play.faceDown && play.card.suit !== result.trumpSuit && play.playerIndex !== index ? null : play.card,
+        faceDown: play.faceDown && play.card.suit !== result.trumpSuit && play.playerIndex !== index,
       })),
     }));
     winningBid = state.round.winningBid;
@@ -125,6 +127,7 @@ export function getPlayerGameView(room, playerId) {
     bidding: state.bidding,
     winningBid,
     trumpSuit,
+    reservedTrumpCard,
     trick,
     completedTricks,
     score: state.phase === "complete" ? state.score : null,
