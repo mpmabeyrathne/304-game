@@ -137,6 +137,14 @@ function destroyRoom(room, reason = "expired") {
   clients.delete(room.code);
 }
 function removePlayer(room, playerId) {
+  const listeners = clients.get(room.code);
+  for (const client of listeners ?? []) {
+    if (client.playerId === playerId) {
+      if (!client.response.writableEnded) client.response.end();
+      listeners.delete(client);
+    }
+  }
+  if (listeners?.size === 0) clients.delete(room.code);
   room.players = room.players.filter((player) => player.id !== playerId);
   if (!room.players.length) {
     destroyRoom(room, "empty");
@@ -303,6 +311,7 @@ const cleanupTimer = setInterval(() => {
   for (const room of [...rooms.values()]) {
     const active = room.gameState && !["complete", "redeal"].includes(room.gameState.phase);
     const ttl = active ? ROOM_ACTIVE_TTL_MS : ROOM_IDLE_TTL_MS;
+    if (clients.get(room.code)?.size) continue;
     if (now - (room.updatedAt || 0) >= ttl) destroyRoom(room, "expired");
   }
 }, Math.max(100, ROOM_CLEANUP_INTERVAL_MS));
