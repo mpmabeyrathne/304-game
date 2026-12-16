@@ -148,7 +148,7 @@ async function completeOnlineRound({ request, playerCount }) {
     } else if (
       playerView.reservedTrumpCard &&
       !trick.trumpRevealed &&
-      (!leadSuit || playerView.reservedTrumpCard.suit !== leadSuit)
+      leadSuit !== null && playerView.reservedTrumpCard.suit !== leadSuit
     ) {
       // The bidder must use the reserved indicator when cutting before trump is revealed.
       cardId = playerView.reservedTrumpCard.id;
