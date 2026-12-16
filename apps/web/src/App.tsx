@@ -28,7 +28,7 @@ function App() {
     if ((screen !== "lobby" && screen !== "game") || !room || !playerId) return;
     const events = new EventSource(`${API}/rooms/${room.code}/events?playerId=${encodeURIComponent(playerId)}`);
     events.addEventListener("room", (event) => setRoom(JSON.parse((event as MessageEvent<string>).data) as Room));
-    events.addEventListener("game", (event) => setGame(JSON.parse((event as MessageEvent<string>).data) as GameView));
+    events.addEventListener("game", (event) => { setGame(JSON.parse((event as MessageEvent<string>).data) as GameView); setScreen("game"); });
     events.onerror = () => setError("Connection interrupted. Reconnecting to the room…");
     return () => events.close();
   }, [screen, room?.code, playerId]);
@@ -62,7 +62,7 @@ function App() {
     finally { setLoading(false); }
   }
   async function leaveRoom() {
-    if (room && playerId) { try { await request(`/rooms/${room.code}/leave`, { playerId }); } catch { /* Room may have expired. */ } }
+    if (room && playerId) { try { await request(`/rooms/${room.code}/leave`, { playerId }); } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to leave the room."); return; } }
     setRoom(null); setPlayerId(""); setScreen("home"); setError("");
   }
   async function copyCode() {
