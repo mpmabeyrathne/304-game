@@ -73,3 +73,160 @@
 .online-history-entry:last-child { border-bottom: 0; }
 .online-history-entry strong { font-size: .85rem; }
 .online-history-entry span, .online-history-entry small { color: var(--muted, #a4aca5); font-size: .78rem; }
+
+/* UI/UX overhaul — multiplayer table */
+:root { color-scheme: dark; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #f0c96f; outline-offset: 3px; }
+::selection { background: #d9ad59; color: #142017; }
+.online-game { width: min(1320px, calc(100% - 56px)); padding-top: 38px; padding-bottom: 72px; }
+.online-game-header { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:22px; }
+.online-heading-main h1 { margin:12px 0 7px; font-size:clamp(42px,5vw,62px); letter-spacing:-.065em; }
+.online-heading-main h1 span { color:#e4bd6a; }
+.online-heading-main p { margin:0; color:#9ca99d; font-size:13px; }
+.online-heading-main p strong { color:#e9d7a8; }
+.online-kicker,.online-section-eyebrow { display:flex; align-items:center; gap:9px; color:#c7a96b; font-size:9px; font-weight:800; letter-spacing:.18em; }
+.online-live-indicator { width:7px; height:7px; border-radius:50%; background:#7ec48c; box-shadow:0 0 12px #7ec48c88; }
+.online-kicker-divider { color:#657568; }
+.online-header-actions { display:flex; align-items:center; gap:14px; }
+.online-phase-pill { display:flex; align-items:center; gap:8px; padding:9px 13px; border:1px solid #d9ad5940; border-radius:999px; color:#f0d28e; background:#d9ad5910; font-size:10px; font-weight:700; white-space:nowrap; }
+.online-phase-pill>span { width:6px; height:6px; border-radius:50%; background:#e3b85f; }
+.online-phase-pill.phase-playing>span { background:#83c28d; }
+.online-phase-pill.phase-complete>span { background:#83c28d; }
+.online-exit-button { padding:9px 12px; border:1px solid #ffffff20; border-radius:7px; background:transparent; color:#aeb8ad; font-size:10px; }
+.online-exit-button:not(:disabled):hover { border-color:#d9ad59; color:#f0ca7c; }
+.online-match-bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:18px; margin:0 0 18px; padding:13px 20px; border:1px solid #ffffff14; border-radius:12px; background:linear-gradient(100deg,#1a261d,#172119 50%,#1a261d); }
+.online-match-team { display:flex; align-items:center; gap:12px; }
+.online-match-team:last-child { justify-content:flex-end; text-align:right; }
+.online-team-symbol { display:grid; place-items:center; width:38px; height:38px; border:1px solid #d9ad5955; border-radius:10px; background:#d9ad5913; color:#e9c778; font-family:"Space Grotesk",sans-serif; font-size:16px; font-weight:700; }
+.team-b-score .online-team-symbol { border-color:#78a8a055; background:#78a8a015; color:#9cc9bd; }
+.online-match-team>span:last-child { display:grid; gap:2px; }
+.online-match-team small { color:#879487; font-size:8px; font-weight:800; letter-spacing:.15em; }
+.online-match-team strong { color:#f4edda; font-family:"Space Grotesk",sans-serif; font-size:21px; }
+.online-match-center { display:grid; gap:3px; text-align:center; }
+.online-match-center small { color:#c7a96b; font-size:8px; font-weight:800; letter-spacing:.16em; }
+.online-match-center span { color:#788778; font-size:9px; }
+.online-game-layout { display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:18px; align-items:start; }
+.online-main-column { min-width:0; }
+.online-table,.online-actions { padding:20px; border:1px solid #ffffff16; border-radius:14px; background:linear-gradient(145deg,#18231b,#141d17); box-shadow:0 18px 55px #0002; }
+.online-table-heading { display:flex; justify-content:space-between; align-items:end; gap:12px; margin-bottom:13px; }
+.online-table-heading h2,.online-hand-heading h2 { margin:5px 0 0; color:#f2eee2; font-family:"Space Grotesk",sans-serif; font-size:19px; letter-spacing:-.04em; }
+.online-player-count { color:#9ca99d; font-size:10px; }
+.online-player-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+.online-player-strip.players-6 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.online-player { position:relative; display:flex; align-items:center; gap:9px; min-width:0; min-height:61px; padding:9px; border:1px solid #ffffff13; border-radius:9px; background:#101812; transition:border-color .16s,background .16s; }
+.online-player.team-a .online-player-avatar { background:#d9ad5918; color:#e8c879; }
+.online-player.team-b .online-player-avatar { background:#78a8a01b; color:#a4d0c5; }
+.online-player.active-turn { border-color:#d9ad59; background:#d9ad5910; box-shadow:inset 0 0 0 1px #d9ad5915; }
+.online-player.is-you { background-image:linear-gradient(120deg,#ffffff06,transparent); }
+.online-player-avatar { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; border-radius:50%; font-size:12px; font-weight:800; }
+.online-player-details { display:grid; gap:3px; min-width:0; }
+.online-player-details strong { overflow:hidden; color:#e8e8dc; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.online-player-details small { color:#89978a; font-size:8px; }
+.online-player-presence { margin-left:auto; align-self:flex-start; color:#849185; font-size:8px; white-space:nowrap; }
+.online-player-presence.online { color:#8dc797; }
+.online-player-presence.offline { color:#d18d80; }
+.online-turn-tag { position:absolute; right:8px; bottom:7px; color:#e6c16f; font-size:7px; font-weight:800; letter-spacing:.08em; }
+.online-felt-table { overflow:hidden; padding:13px 16px 11px; border:1px solid #3c7655; border-radius:12px; background:radial-gradient(ellipse at 50% 42%,#246044 0,#17482f 52%,#103521 100%); box-shadow:inset 0 0 65px #061b10a8,0 10px 30px #0002; }
+.online-felt-topline,.online-felt-footer { display:flex; justify-content:space-between; gap:12px; color:#b3c9b3; font-size:8px; font-weight:800; letter-spacing:.12em; }
+.online-trick-area { position:relative; display:grid; place-items:center; min-height:230px; margin:7px 0; padding:18px; }
+.online-table-watermark { position:absolute; color:#ffffff0a; font-family:"Space Grotesk",sans-serif; font-size:110px; font-weight:700; letter-spacing:-.1em; pointer-events:none; }
+.online-trick-cards { position:relative; z-index:1; display:flex; flex-wrap:wrap; justify-content:center; gap:13px; }
+.online-played-card { display:grid; justify-items:center; gap:7px; }
+.online-played-card>small { max-width:95px; overflow:hidden; color:#d4e1d1; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.online-played-face { display:flex; flex-direction:column; justify-content:space-between; width:66px; height:91px; padding:9px; border:1px solid #e8e4d8; border-radius:7px; background:linear-gradient(145deg,#fffef8,#e9e4d7); color:#202820; box-shadow:0 7px 17px #06190f66; }
+.online-played-face strong { font-size:19px; }
+.online-played-face span { align-self:flex-end; font-size:25px; line-height:1; }
+.online-played-face.is-red { color:#b83e38; }
+.online-empty-trick { display:grid; justify-items:center; gap:7px; color:#e5eee0; text-align:center; }
+.online-empty-suits { color:#e6c77d; font-size:23px; letter-spacing:.22em; }
+.online-empty-trick strong { font-family:"Space Grotesk",sans-serif; font-size:18px; }
+.online-empty-trick small { color:#b2c8b3; font-size:10px; }
+.online-felt-footer { color:#c2d4bd; font-weight:500; letter-spacing:.04em; }
+.online-hand-section { padding-top:19px; }
+.online-hand-heading { display:flex; align-items:end; justify-content:space-between; gap:12px; margin-bottom:13px; }
+.online-hand-heading h2 span { display:inline-grid; place-items:center; min-width:21px; height:21px; margin-left:5px; padding:0 5px; border-radius:999px; background:#d9ad591b; color:#e8c879; font-family:"DM Sans",sans-serif; font-size:10px; vertical-align:middle; }
+.online-hand-heading>span { color:#849185; font-size:9px; text-align:right; }
+.online-hand { display:flex; flex-wrap:wrap; align-items:flex-start; gap:9px; min-height:112px; }
+.online-card { position:relative; display:flex; flex:0 0 75px; flex-direction:column; justify-content:space-between; width:75px; height:112px; min-width:0; min-height:0; padding:8px; overflow:hidden; border:1px solid #e2ded2; border-radius:8px; background:linear-gradient(145deg,#fffef9,#e8e3d7); color:#1c261e; text-align:left; box-shadow:0 6px 13px #0003; transition:transform .16s,border-color .16s,box-shadow .16s; }
+.online-card:not(:disabled):hover { transform:translateY(-6px); border-color:#e2b95f; box-shadow:0 10px 18px #0004; }
+.online-card:disabled { opacity:.58; cursor:not-allowed; }
+.online-card.is-red { color:#b63d37; }
+.online-card-corner { display:grid; gap:0; font-size:15px; font-weight:800; line-height:1.05; }
+.online-card-corner small { font-size:13px; }
+.online-card-suit { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:33px; }
+.online-card-label { align-self:flex-end; max-width:100%; overflow:hidden; color:#788074; font-size:7px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+.online-hand-hint { margin:10px 0 0; color:#d2b775; font-size:10px; }
+.online-muted { color:#a4b0a3; font-size:11px; }
+.online-actions { position:sticky; top:16px; }
+.online-action-heading h2 { margin:7px 0 0; color:#f4efe1; font-family:"Space Grotesk",sans-serif; font-size:26px; letter-spacing:-.05em; }
+.online-action-description { margin:10px 0 18px; color:#9ca99d; font-size:11px; line-height:1.65; }
+.online-action-label { margin-bottom:9px; color:#c7a96b; font-size:8px; font-weight:800; letter-spacing:.15em; }
+.online-bid-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:12px 0 17px; }
+.online-bid-options button { min-height:39px; border:1px solid #ffffff1c; border-radius:7px; background:#202d22; color:#e8e6d9; font-size:11px; font-weight:700; transition:background .15s,border-color .15s; }
+.online-bid-options button:hover:not(:disabled) { border-color:#d9ad59; background:#d9ad5918; color:#f2d48d; }
+.online-bid-options .online-pass-button { grid-column:1/-1; border-color:#ffffff25; background:transparent; color:#aeb8ad; }
+.online-action-callout { display:flex; align-items:center; gap:12px; margin:16px 0; padding:13px; border:1px solid #d9ad5930; border-radius:9px; background:#d9ad590c; }
+.online-action-callout>span { display:grid; place-items:center; flex:0 0 31px; width:31px; height:31px; border-radius:8px; background:#d9ad5920; color:#e8c879; font-size:16px; }
+.online-action-callout div { display:grid; gap:4px; }
+.online-action-callout strong { color:#eee8d9; font-size:10px; }
+.online-action-callout small { color:#9ca99d; font-size:9px; line-height:1.45; }
+.online-round-score { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:18px 0; }
+.online-round-score>div { display:grid; gap:6px; padding:12px; border:1px solid #ffffff12; border-radius:8px; background:#101812; }
+.online-round-score span { color:#8d9a8d; font-size:7px; font-weight:800; letter-spacing:.08em; }
+.online-round-score strong { color:#eee8d9; font-family:"Space Grotesk",sans-serif; font-size:24px; }
+.online-result-panel { display:grid; gap:8px; margin:15px 0; padding:14px; border:1px solid #d9ad5935; border-radius:9px; background:#d9ad590c; }
+.online-result-panel>span { font-size:8px; font-weight:800; letter-spacing:.1em; }
+.online-result-panel>strong { color:#f0e8d5; font-size:12px; }
+.online-result-panel>small { color:#9ca99d; font-size:9px; line-height:1.5; }
+.online-success { color:#8dcc99 !important; }
+.online-failed { color:#ed9a8e !important; }
+.online-round-info { display:grid; grid-template-columns:1fr auto; gap:10px; padding-top:15px; margin-top:15px; border-top:1px solid #ffffff15; }
+.online-round-info span { color:#8e9b8f; font-size:9px; }
+.online-round-info strong { color:#e4e7dc; font-size:9px; text-align:right; }
+.online-history { margin-top:17px; padding-top:16px; border-top:1px solid #ffffff15; }
+.online-history-heading { margin-bottom:8px; }
+.online-history-heading h3 { margin:5px 0 0; color:#eee9dc; font-family:"Space Grotesk",sans-serif; font-size:17px; }
+.online-history-entry { display:grid; gap:4px; padding:11px 0; border-bottom:1px solid #ffffff0c; }
+.online-history-entry:last-child { border-bottom:0; }
+.online-history-entry strong { color:#e8e8dc; font-size:10px; }
+.online-history-entry span,.online-history-entry small { color:#95a294; font-size:9px; }
+.online-loading { min-height:55vh; display:grid; align-content:center; justify-items:center; gap:13px; color:#aab6a8; }
+.online-loading-mark { display:grid; place-items:center; width:58px; height:58px; border:1px solid #d9ad59; border-radius:14px; color:#e5b75b; font-family:"Space Grotesk",sans-serif; font-size:18px; font-weight:700; }
+.online-loading p { font-size:12px; }
+.full-button { justify-content:center; }
+@media(max-width:1000px) { .online-game-layout { grid-template-columns:minmax(0,1fr) 285px; gap:13px; } .online-table,.online-actions { padding:15px; } .online-player { padding:8px 6px; gap:6px; } .online-player-avatar { flex-basis:28px; width:28px; height:28px; } }
+@media(max-width:820px) { .online-game-layout { grid-template-columns:1fr; } .online-actions { position:static; } .online-actions .online-bid-options { grid-template-columns:repeat(4,minmax(0,1fr)); } .online-bid-options .online-pass-button { grid-column:auto; } }
+@media(max-width:600px) {
+  .online-game { width:calc(100% - 28px); padding-top:24px; }
+  .online-game-header { flex-direction:column; gap:13px; }
+  .online-heading-main h1 { margin:8px 0 5px; font-size:43px; }
+  .online-heading-main p { font-size:11px; }
+  .online-header-actions { width:100%; justify-content:space-between; }
+  .online-match-bar { gap:8px; padding:10px; }
+  .online-match-center span { display:none; }
+  .online-match-team { gap:7px; }
+  .online-team-symbol { width:31px; height:31px; }
+  .online-match-team strong { font-size:18px; }
+  .online-match-center small { font-size:7px; }
+  .online-player-strip,.online-player-strip.players-6 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .online-player { min-height:57px; }
+  .online-player-details strong { font-size:9px; }
+  .online-player-presence { font-size:7px; }
+  .online-felt-table { padding:11px; }
+  .online-trick-area { min-height:185px; padding:12px 4px; }
+  .online-played-face { width:55px; height:78px; padding:7px; }
+  .online-played-face strong { font-size:16px; }
+  .online-played-face span { font-size:21px; }
+  .online-trick-cards { gap:9px; }
+  .online-hand-heading { align-items:flex-start; flex-direction:column; gap:6px; }
+  .online-hand { gap:7px; }
+  .online-card { flex-basis:calc((100% - 28px)/5); width:calc((100% - 28px)/5); height:105px; padding:7px; }
+  .online-card-suit { font-size:28px; }
+  .online-card-corner { font-size:13px; }
+  .online-card-corner small { font-size:11px; }
+  .online-card-label { font-size:6px; }
+  .online-actions .online-bid-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .online-bid-options .online-pass-button { grid-column:1/-1; }
+}
+@media(max-width:380px) { .online-card { flex-basis:calc((100% - 21px)/4); width:calc((100% - 21px)/4); } .online-player-presence { display:none; } .online-match-center { display:none; } .online-match-bar { grid-template-columns:1fr 1fr; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
