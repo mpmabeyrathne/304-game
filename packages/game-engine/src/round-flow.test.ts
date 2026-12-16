@@ -18,12 +18,11 @@ function finishBidding(playerCount: 4 | 6) {
   state = bidInRound(state, 200);
   for (let i = 0; i < playerCount - 1; i += 1) {
     const next = passInRound(state);
-    if (next.phase !== "bidding" && i < playerCount - 2) {
-      throw new Error("Bidding ended too early in test setup.");
-    }
-    state = next as typeof state;
+    if (i === playerCount - 2) return next;
+    if (next.phase !== "bidding") throw new Error("Bidding ended before all opponents passed.");
+    state = next;
   }
-  return passInRound(state);
+  throw new Error("Test bidding did not finish.");
 }
 
 describe("complete 304 round flow", () => {
@@ -71,10 +70,15 @@ describe("complete 304 round flow", () => {
         ? (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % playerCount
         : -1;
       const hand = state.currentTrick.hands[currentPlayer]!;
-      const card = hand[0] ?? (
-        state.currentTrick.trumpIndicator?.playerIndex === currentPlayer
-          ? state.currentTrick.trumpIndicator.card
-          : undefined
+      const leadSuit = state.currentTrick.leadSuit;
+      const followingCard = leadSuit ? hand.find((held) => held.suit === leadSuit) : undefined;
+      const ownsReservedIndicator =
+        state.currentTrick.trumpIndicator?.playerIndex === currentPlayer &&
+        !state.currentTrick.trumpRevealed;
+      const card = followingCard ?? (
+        ownsReservedIndicator
+          ? state.currentTrick.trumpIndicator!.card
+          : hand[0]
       );
       if (!card) throw new Error("Current player has no playable card.");
       state = playInRound(state, currentPlayer, card.id);
