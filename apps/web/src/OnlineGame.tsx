@@ -135,7 +135,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
               <div><span className="online-section-eyebrow">THE TABLE</span><h2>Players</h2></div>
               <span className="online-player-count">{game.players.filter((player) => player.isOnline).length} / {game.playerCount} online</span>
             </div>
-            <div className="premium-online-scene">
+            <div className={`premium-online-scene players-${game.playerCount}`}>
             <div className={`online-player-strip players-${game.playerCount}`}>
               {game.players.map((player, index) => {
                 const active = index === game.currentPlayerIndex;

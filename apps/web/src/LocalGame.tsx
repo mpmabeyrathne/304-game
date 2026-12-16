@@ -111,7 +111,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     const active = state.phase === "playing" ? state.currentTrick : null;
     const biddingPlayer = state.phase === "bidding" ? state.bidding.currentPlayerIndex : null;
     const bidder = state.bidding.highestBid?.playerIndex;
-    return <div className="local-player-strip">
+    return <div className={`local-player-strip players-${state.playerCount}`}>
       {Array.from({ length: state.playerCount }, (_, index) => {
         const isTurn = index === currentPlayer;
         const isBidder = index === bidder;
@@ -231,7 +231,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     </header>
     <div className="local-game-content">
       <div className="local-game-heading"><div><div className="local-eyebrow">THE TABLE IS LIVE</div><h1>Sri Lankan <span>304</span></h1></div><button className="local-secondary" onClick={() => startRound()}>Restart round</button></div>
-      <div className="premium-game-scene">{renderPlayers()}
+      <div className={`premium-game-scene players-${state?.playerCount ?? 4}`}>{renderPlayers()}
       {currentPlayer !== null && !turnReady ? <section className="local-action-panel local-pass-screen"><div className="local-eyebrow">PASS THE DEVICE</div><h2>Hand over to {playerName(currentPlayer)}</h2><p>Make sure the previous player cannot see your cards. Continue when you are ready.</p><button className="local-primary" onClick={() => setTurnReady(true)}>I'm ready — show my turn <span>→</span></button></section> : <>
         {state.phase === "bidding" && renderBidding()}
         {state.phase === "trump-selection" && renderTrumpSelection()}
