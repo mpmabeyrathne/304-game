@@ -97,7 +97,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
       if (!name) return sendJson(response, 400, { error: "Enter a display name before creating a room." });
       if (playerCount !== 4 && playerCount !== 6) return sendJson(response, 400, { error: "A room must have 4 or 6 players." });
       const code = createCode(), playerId = randomUUID();
-      const room = { code, playerCount, hostPlayerId: playerId, players: [{ id: playerId, name, team: 0, ready: false, isHost: true }], gameState: null, roundNumber: 0, updatedAt: Date.now() };
+      const room = { code, playerCount, hostPlayerId: playerId, players: [{ id: playerId, name, team: 0, ready: false, isHost: true }], gameState: null, roundNumber: 0, matchScore: { 0: 0, 1: 0 }, roundHistory: [], recordedRoundNumber: 0, updatedAt: Date.now() };
       rooms.set(code, room); publish(room);
       return sendJson(response, 201, { room: publicRoom(room), playerId });
     }
