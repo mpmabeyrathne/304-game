@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { createDeck } from "./deck.js";
+import {
+  bidInRound,
+  chooseRoundTrump,
+  createRoundFlow,
+  passInRound,
+  playInRound,
+} from "./round-flow.js";
+
+function finishBidding(playerCount: 4 | 6) {
+  let state = createRoundFlow(
+    playerCount,
+    0,
+    Array.from({ length: playerCount }, (_, index) => (index % 2) as 0 | 1),
+    createDeck(),
+  );
+  state = bidInRound(state, 200);
+  for (let i = 0; i < playerCount - 1; i += 1) {
+    const next = passInRound(state);
+    if (next.phase !== "bidding" && i < playerCount - 2) {
+      throw new Error("Bidding ended too early in test setup.");
+    }
+    state = next as typeof state;
+  }
+  return passInRound(state);
+}
+
+describe("complete 304 round flow", () => {
+  it.each([4, 6] as const)("starts bidding to the dealer's right in a %i-player game", (playerCount) => {
+    const state = createRoundFlow(
+      playerCount,
+      2,
+      Array.from({ length: playerCount }, (_, index) => (index % 2) as 0 | 1),
+      createDeck(),
+    );
+    expect(state.phase).toBe("bidding");
+    expect(state.bidding.currentPlayerIndex).toBe(3);
+  });
+
+  it("rejects unbalanced team assignments", () => {
+    expect(() => createRoundFlow(4, 0, [0, 0, 0, 1])).toThrow(/same number/);
+  });
+
+  it("moves to redeal when everyone passes", () => {
+    let state = createRoundFlow(4, 0, [0, 1, 0, 1], createDeck());
+    for (let i = 0; i < 4; i += 1) {
+      const next = passInRound(state);
+      if (i < 3) {
+        expect(next.phase).toBe("bidding");
+        state = next as typeof state;
+      } else {
+        expect(next.phase).toBe("redeal");
+      }
+    }
+  });
+
+  it.each([4, 6] as const)("completes every trick and scores all 24 cards for %i players", (playerCount) => {
+    let bidding = finishBidding(playerCount);
+    expect(bidding.phase).toBe("trump-selection");
+    if (bidding.phase !== "trump-selection") throw new Error("Expected trump selection.");
+
+    const bidder = bidding.bidding.highestBid!.playerIndex;
+    const indicator = bidding.initialDeal.hands[bidder]![0]!;
+    let state = chooseRoundTrump(bidding, bidder, indicator.id);
+
+    expect(state.phase).toBe("playing");
+    let guard = 0;
+    while (state.phase === "playing" && guard < 24) {
+      const currentPlayer = state.currentTrick.status === "active"
+        ? (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % playerCount
+        : -1;
+      const hand = state.currentTrick.hands[currentPlayer]!;
+      const card = hand[0] ?? (
+        state.currentTrick.trumpIndicator?.playerIndex === currentPlayer
+          ? state.currentTrick.trumpIndicator.card
+          : undefined
+      );
+      if (!card) throw new Error("Current player has no playable card.");
+      state = playInRound(state, currentPlayer, card.id);
+      guard += 1;
+    }
+
+    expect(state.phase).toBe("complete");
+    if (state.phase === "complete") {
+      expect(state.completedTricks).toHaveLength(24 / playerCount);
+      expect(state.completedTricks.flatMap((trick) => trick.plays)).toHaveLength(24);
+      expect(state.score.teamPoints[0] + state.score.teamPoints[1]).toBe(304);
+      expect(["success", "failed"]).toContain(state.score.contractStatus);
+    }
+  });
+});
