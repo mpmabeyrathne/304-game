@@ -104,6 +104,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     const join = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/join$/i);
     if (request.method === "POST" && join) {
       const room = findRoom(join[1]), name = cleanName(body.name);
+      if (room.gameState && room.gameState.phase !== "complete" && room.gameState.phase !== "redeal") return sendJson(response, 409, { error: "This game has already started." });
       if (!name) return sendJson(response, 400, { error: "Enter a display name before joining." });
       if (room.players.length >= room.playerCount) return sendJson(response, 409, { error: "This room is full." });
       if (room.players.some((player) => player.name.toLowerCase() === name.toLowerCase())) return sendJson(response, 409, { error: "That display name is already in this room." });
