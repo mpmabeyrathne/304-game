@@ -177,13 +177,15 @@ export function playCard(state: TrickState, playerIndex: number, cardId: Card["i
       throw new Error("The trump indicator can only be used when the bidder cannot follow suit or has no non-trump lead.");
     }
   }
-  if (state.isFirstTrick && !state.trumpRevealed &&
+  if (!state.trumpRevealed &&
       state.trumpIndicator?.playerIndex === playerIndex &&
       !isIndicator && card.suit === state.trumpSuit) {
-    const forcedTrumpLead = state.leadSuit === null &&
+    const isCutting = state.leadSuit !== null && state.leadSuit !== state.trumpSuit;
+    const isFirstTrickTrumpLead = state.isFirstTrick && state.leadSuit === null;
+    const forcedTrumpLead = isFirstTrickTrumpLead &&
       !hand.some((held) => held.suit !== state.trumpSuit);
     const followingTrump = state.leadSuit === state.trumpSuit && canFollowSuit;
-    if (!forcedTrumpLead && !followingTrump) {
+    if (isCutting || (isFirstTrickTrumpLead && !forcedTrumpLead && !followingTrump)) {
       throw new Error("The winning bidder must use the trump indicator to cut before trump is revealed.");
     }
   }
