@@ -184,6 +184,13 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
         </div>
         <div className="local-trick-meta"><span>Lead: {trick.leadSuit ? SUIT_LABEL[trick.leadSuit] : "Waiting"}</span><span>Completed tricks: {trickCompleteCount}</span></div>
       </section>
+      {state.completedTricks.length > 0 && <section className="local-action-panel local-trick-history">
+        <div className="local-eyebrow">TRICK HISTORY</div><h2>Completed tricks</h2>
+        {state.completedTricks.map((completed, index) => <div className="local-history-trick" key={index}>
+          <strong>Trick {index + 1} · Won by {playerName(completed.winnerPlayerIndex)}</strong>
+          <div className="local-history-cards">{completed.plays.map((play) => <span key={play.playerIndex}><small>{playerName(play.playerIndex)}</small><b className={play.card.suit === "hearts" || play.card.suit === "diamonds" ? "red" : ""}>{play.card.rank}{SUIT_SYMBOL[play.card.suit]}</b></span>)}</div>
+        </div>)}
+      </section>}
       <section className="local-action-panel">
         <div className="local-eyebrow">PLAYER {player + 1}'S TURN</div>
         <h2>{playerName(player)}, play a card</h2>
@@ -200,7 +207,14 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     if (!state || state.phase !== "complete") return null;
     const score = state.score;
     const winningTeam = score.teamPoints[0] === score.teamPoints[1] ? null : score.teamPoints[0] > score.teamPoints[1] ? 0 : 1;
-    return <section className="local-action-panel local-result">
+    return <>{{state.completedTricks.length > 0 && <section className="local-action-panel local-trick-history">
+        <div className="local-eyebrow">TRICK HISTORY</div><h2>Completed tricks</h2>
+        {state.completedTricks.map((completed, index) => <div className="local-history-trick" key={index}>
+          <strong>Trick {index + 1} · Won by {playerName(completed.winnerPlayerIndex)}</strong>
+          <div className="local-history-cards">{completed.plays.map((play) => <span key={play.playerIndex}><small>{playerName(play.playerIndex)}</small><b className={play.card.suit === "hearts" || play.card.suit === "diamonds" ? "red" : ""}>{play.card.rank}{SUIT_SYMBOL[play.card.suit]}</b></span>)}</div>
+        </div>)}
+      </section>}
+    <section className="local-action-panel local-result">
       <div className="local-eyebrow">ROUND COMPLETE</div>
       <h2>{score.contractStatus === "success" ? "Contract made." : "Contract defeated."}</h2>
       <p>Team {score.bidderTeam === 0 ? "A" : "B"} bid {score.bidAmount}. They scored {score.bidderTeamPoints} points.</p>
@@ -211,7 +225,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
       <div className={score.contractStatus === "success" ? "local-contract success" : "local-contract failed"}>Bidder's contract: {score.contractStatus.toUpperCase()}</div>
       <button className="local-primary" onClick={() => startRound((dealer + 1) % playerCount)}>Next round <span>→</span></button>
       <button className="local-secondary" onClick={onExit}>Back to home</button>
-    </section>;
+    </section></>;
   }
 
   if (!state) return renderSetup();
