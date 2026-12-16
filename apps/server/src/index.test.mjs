@@ -85,5 +85,5 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
   assert.equal(reconnect.data.game.hand.length, 3);
 
   const invalidReconnect = await post(`/rooms/${roomCode}/reconnect`, { playerId: "unknown-player" });
-  assert.equal(invalidReconnect.response.status, 403);
+  assert.equal(invalidReconnect.response.status, 404);
 });
