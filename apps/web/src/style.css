@@ -235,3 +235,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .local-setup-panel{display:grid;gap:13px}.local-setup-panel .local-field-label:not(:first-child){margin-top:8px}.local-setup-panel select{width:100%;height:44px;padding:0 12px;border:1px solid #ffffff24;border-radius:6px;background:#101812;color:#eee9da}.local-thinking-dots{display:inline-block;color:#e5b75b;font-size:12px;letter-spacing:5px;animation:bot-thinking 1.15s ease-in-out infinite}@keyframes bot-thinking{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}.local-player-strip{grid-template-columns:repeat(4,minmax(0,1fr))}.local-play-slot small{white-space:nowrap}@media(max-width:760px){.local-player-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.local-trick-area{grid-template-columns:repeat(3,minmax(0,1fr));min-height:230px;padding:10px 0}.local-play-slot{min-width:0}.local-play-slot .local-card{transform:scale(.8)}}
 
 .local-player-strip.players-6{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:760px){.local-player-strip.players-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Trick history and clear bot team identity */
+.local-team-badge{display:inline-flex;width:max-content;padding:3px 6px;border-radius:999px;font-size:8px!important;font-weight:800;letter-spacing:.08em}
+.team-badge-a{background:#d9ad5920;color:#e8c879!important}
+.team-badge-b{background:#78a8a020;color:#a4d0c5!important}
+.local-trick-history,.online-trick-history{margin-top:14px}
+.local-history-trick,.online-history-trick{padding:12px 0;border-top:1px solid #ffffff12}
+.local-history-trick>strong,.online-history-trick>strong{display:block;margin-bottom:9px;color:#e8e8dc;font-size:11px}
+.local-history-cards,.online-history-cards{display:flex;flex-wrap:wrap;gap:9px}
+.local-history-cards>span,.online-history-cards>span{display:grid;justify-items:center;gap:5px;min-width:48px}
+.local-history-cards small,.online-history-cards small{max-width:70px;overflow:hidden;color:#9ca99d;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.local-history-cards b,.online-history-cards b{display:grid;place-items:center;min-width:38px;min-height:48px;padding:5px;border:1px solid #ffffff20;border-radius:6px;background:#f3efe5;color:#202820;font-size:15px}
+.local-history-cards b.red,.online-history-cards b.is-red{color:#b63d37}
+.online-history-cards b.is-hidden{background:#26342a;color:#c7b98e;font-size:8px}
