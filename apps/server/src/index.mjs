@@ -210,6 +210,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     saveRoom(room);
     const client = { response, playerId };
     clients.get(room.code).add(client);
+    publish(room);
     const heartbeat = setInterval(() => {
       if (!response.writableEnded && response.writable) response.write(": keep-alive\n\n");
     }, 20000);
