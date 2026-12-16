@@ -233,3 +233,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Single-player bot match */
 .local-setup-panel{display:grid;gap:13px}.local-setup-panel .local-field-label:not(:first-child){margin-top:8px}.local-setup-panel select{width:100%;height:44px;padding:0 12px;border:1px solid #ffffff24;border-radius:6px;background:#101812;color:#eee9da}.local-thinking-dots{display:inline-block;color:#e5b75b;font-size:12px;letter-spacing:5px;animation:bot-thinking 1.15s ease-in-out infinite}@keyframes bot-thinking{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}.local-player-strip{grid-template-columns:repeat(4,minmax(0,1fr))}.local-play-slot small{white-space:nowrap}@media(max-width:760px){.local-player-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.local-trick-area{grid-template-columns:repeat(3,minmax(0,1fr));min-height:230px;padding:10px 0}.local-play-slot{min-width:0}.local-play-slot .local-card{transform:scale(.8)}}
+
+.local-player-strip.players-6{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:760px){.local-player-strip.players-6{grid-template-columns:repeat(2,minmax(0,1fr))}}
