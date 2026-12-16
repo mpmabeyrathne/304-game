@@ -35,7 +35,7 @@ function App() {
     if (!session?.roomCode || !session.playerId) return;
     void request<{ room: Room; playerId: string; game: GameView | null }>(`/rooms/${session.roomCode}/reconnect`, { playerId: session.playerId })
       .then((result) => {
-        setPlayerName(session!.playerName || "");
+        setPlayerName(savedSession.playerName || "");
         setRoom(result.room);
         setPlayerId(result.playerId);
         setGame(result.game);
@@ -62,7 +62,7 @@ function App() {
     const code = roomCodeInput.trim().toUpperCase();
     if (code.length !== 6) { setError("Enter a valid six-character room code."); return; }
     setLoading(true); setError("");
-    try { const result = await request<RoomResponse>(`/rooms/${code}/join`, { name: displayName }); setRoom(result.room); setPlayerId(result.playerId); setScreen("lobby"); }
+    try { const result = await request<RoomResponse>(`/rooms/${code}/join`, { name: displayName }); setRoom(result.room); setPlayerId(result.playerId); localStorage.setItem(SESSION_KEY, JSON.stringify({ roomCode: result.room.code, playerId: result.playerId, playerName: displayName })); setScreen("lobby"); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to join room."); } finally { setLoading(false); }
   }
   async function toggleReady() {
@@ -82,7 +82,7 @@ function App() {
   }
   async function leaveRoom() {
     if (room && playerId) { try { await request(`/rooms/${room.code}/leave`, { playerId }); } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to leave the room."); return; } }
-    setRoom(null); setPlayerId(""); setScreen("home"); setError("");
+    localStorage.removeItem(SESSION_KEY); setRoom(null); setGame(null); setPlayerId(""); setScreen("home"); setError("");
   }
   async function copyCode() {
     if (!room) return;
