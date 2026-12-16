@@ -20,7 +20,8 @@ const rateLimits = new Map();
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const ROOM_IDLE_TTL_MS = Number(process.env.ROOM_IDLE_TTL_MS || 2 * 60 * 60 * 1000);
 const ROOM_ACTIVE_TTL_MS = Number(process.env.ROOM_ACTIVE_TTL_MS || 24 * 60 * 60 * 1000);
-const ROOM_CLEANUP_INTERVAL_MS = Number(process.env.ROOM_CLEANUP_INTERVAL_MS || 10 * 60 * 1000);
+const ROOM_CLEANUP_INTERVAL_MS = Number(process.env.ROOM_CLEANUP_INTERVAL_MS || 60 * 1000);
+const PLAYER_DISCONNECT_GRACE_MS = Number(process.env.PLAYER_DISCONNECT_GRACE_MS || 5 * 60 * 1000);
 const startedAt = Date.now();
 let shuttingDown = false;
 function rateLimit(request, path) {
@@ -46,8 +47,11 @@ function createCode() {
   do { code = Array.from(randomBytes(6), (byte) => CODE_CHARS[byte % CODE_CHARS.length]).join(""); } while (rooms.has(code));
   return code;
 }
+function isPlayerConnected(roomCode, playerId) {
+  return [...(clients.get(roomCode) ?? [])].some((client) => client.playerId === playerId && !client.response.writableEnded);
+}
 function publicRoom(room) {
-  return { code: room.code, playerCount: room.playerCount, hostPlayerId: room.hostPlayerId, players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost })) };
+  return { code: room.code, playerCount: room.playerCount, hostPlayerId: room.hostPlayerId, players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost, isOnline: isPlayerConnected(room.code, id) })) };
 }
 function publish(room) {
   room.revision = (room.revision || 0) + 1;
@@ -121,6 +125,7 @@ function requirePlayerSession(room, playerId, sessionToken) {
     throw Object.assign(new Error("Invalid player session. Please reconnect."), { status: 403 });
   }
   player.lastSeenAt = Date.now();
+  player.disconnectedAt = null;
   room.updatedAt = player.lastSeenAt;
   saveRoom(room);
   return player;
@@ -199,6 +204,10 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     if (!clients.has(room.code)) clients.set(room.code, new Set());
     room.updatedAt = Date.now();
     saveRoom(room);
+    const connectedPlayer = findPlayer(room, playerId);
+    connectedPlayer.disconnectedAt = null;
+    connectedPlayer.lastSeenAt = Date.now();
+    saveRoom(room);
     const client = { response, playerId };
     clients.get(room.code).add(client);
     const heartbeat = setInterval(() => {
@@ -208,6 +217,11 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
       clearInterval(heartbeat);
       const listeners = clients.get(room.code);
       listeners?.delete(client);
+      if (![...(listeners ?? [])].some((entry) => entry.playerId === playerId)) {
+        const currentRoom = rooms.get(room.code);
+        const currentPlayer = currentRoom?.players.find((entry) => entry.id === playerId);
+        if (currentPlayer) { currentPlayer.disconnectedAt = Date.now(); currentPlayer.lastSeenAt = Date.now(); saveRoom(currentRoom); }
+      }
       if (listeners?.size === 0) clients.delete(room.code);
     });
     return;
@@ -267,21 +281,19 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
       const room = findRoom(gameAction[1]);
       requirePlayerSession(room, body.playerId, body.sessionToken);
       const actionId = body.actionId;
-      if (actionId !== undefined && (typeof actionId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(actionId))) {
-        return sendJson(response, 400, { error: "A valid action ID is required." });
+      if (typeof actionId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(actionId)) {
+        return sendJson(response, 400, { error: "A unique action ID is required for every game action." });
       }
-      if (actionId) {
-        const previous = (room.processedActions || []).find((entry) => entry.id === actionId);
-        if (previous) {
-          if (previous.playerId !== body.playerId) return sendJson(response, 409, { error: "This action ID has already been used." });
-          return sendJson(response, 200, { game: previous.game, revision: previous.revision, duplicate: true });
-        }
+      const previous = (room.processedActions || []).find((entry) => entry.id === actionId);
+      if (previous) {
+        if (previous.playerId !== body.playerId || previous.action !== gameAction[2]) return sendJson(response, 409, { error: "This action ID has already been used." });
+        return sendJson(response, 200, { game: previous.game, revision: previous.revision, duplicate: true });
       }
       applyRoomGameAction(room, body.playerId, gameAction[2], body);
       const game = getPlayerGameView(room, body.playerId);
       if (actionId) {
         room.processedActions ??= [];
-        room.processedActions.push({ id: actionId, playerId: body.playerId, game, revision: (room.revision || 0) + 1 });
+        room.processedActions.push({ id: actionId, playerId: body.playerId, action: gameAction[2], game, revision: (room.revision || 0) + 1 });
         if (room.processedActions.length > 100) room.processedActions.splice(0, room.processedActions.length - 100);
       }
       publish(room);
