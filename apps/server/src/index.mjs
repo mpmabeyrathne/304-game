@@ -21,7 +21,7 @@ data: ${JSON.stringify(publicRoom(room))}
 `;
   for (const client of clients.get(room.code) ?? []) {
     client.response.write(roomPayload);
-    if (room.gameState) {
+    if (room.gameState && room.players.some((player) => player.id === client.playerId)) {
       client.response.write(`event: game
 data: ${JSON.stringify(getPlayerGameView(room, client.playerId))}
 
@@ -113,6 +113,12 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
       room.players.push({ id: playerId, name, team: room.players.length % 2, ready: false, isHost: false });
       publish(room);
       return sendJson(response, 201, { room: publicRoom(room), playerId });
+    }
+    const reconnect = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/reconnect$/i);
+    if (request.method === "POST" && reconnect) {
+      const room = findRoom(reconnect[1]);
+      findPlayer(room, body.playerId);
+      return sendJson(response, 200, { room: publicRoom(room), playerId: body.playerId, game: getPlayerGameView(room, body.playerId) });
     }
     const ready = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/ready$/i);
     if (request.method === "POST" && ready) {
