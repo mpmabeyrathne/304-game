@@ -6,9 +6,7 @@ function makeHands(playerCount: 4 | 6) {
   const deck = createDeck();
   const cardsPerPlayer = playerCount === 4 ? 6 : 4;
   return Array.from({ length: playerCount }, (_, player) =>
-    Array.from({ length: cardsPerPlayer }, (_, round) =>
-      deck[round * playerCount + player]!,
-    ),
+    Array.from({ length: cardsPerPlayer }, (_, round) => deck[round * playerCount + player]!),
   );
 }
 
@@ -26,65 +24,40 @@ describe("304 trick play", () => {
   });
 
   it("removes the played card from the player's hand", () => {
-    const state = createTrickState(4, makeHands(4), "spades", 0);
-    const card = state.hands[0]![0]!;
-    const next = playCard(state, 0, card.id);
+    const hands = makeHands(4);
+    const card = hands[0]![0]!;
+    const next = playCard(createTrickState(4, hands, "spades", 0), 0, card.id);
     expect(next.hands[0]).toHaveLength(5);
     expect(next.hands[0]!.some((held) => held.id === card.id)).toBe(false);
   });
 
   it("requires players to follow suit when possible", () => {
     const hands = makeHands(4);
-    const state = playCard(
-      createTrickState(4, hands, "spades", 0),
-      0,
-      hands[0]![0]!.id,
-    );
-    const nextPlayer = 1;
-    const offSuit = state.hands[nextPlayer]!.find((card) => card.suit !== state.leadSuit)!;
-    expect(() => playCard(state, nextPlayer, offSuit.id)).toThrow(/follow the led suit/);
+    const state = playCard(createTrickState(4, hands, "spades", 0), 0, hands[0]![0]!.id);
+    const offSuit = state.hands[1]!.find((card) => card.suit !== state.leadSuit)!;
+    expect(() => playCard(state, 1, offSuit.id)).toThrow(/follow the led suit/);
   });
 
   it("allows an unable player to play a non-led suit face-down before trump is revealed", () => {
     const hands = makeHands(4);
     const first = hands[0]![0]!;
-    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const)
-      .find((suit) => suit !== first.suit)!;
-    const state = playCard(
-      createTrickState(4, hands, trumpSuit, 0),
-      0,
-      first.id,
-    );
-    const playerHand = state.hands[1]!;
-    const cannotFollowHands = playerHand.filter((card) => card.suit !== state.leadSuit);
-    // Build a legal state in which player 1 has no card of the led suit.
-    const adjustedHands = state.hands.map((hand, index) =>
-      index === 1 ? cannotFollowHands : hand,
-    );
-    const adjustedState = { ...state, hands: adjustedHands };
-    const selected = cannotFollowHands[0]!;
-    const next = playCard(adjustedState, 1, selected.id);
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const).find((suit) => suit !== first.suit)!;
+    const state = playCard(createTrickState(4, hands, trumpSuit, 0), 0, first.id);
+    const cannotFollowHands = state.hands[1]!.filter((card) => card.suit !== state.leadSuit);
+    const adjustedState = { ...state, hands: state.hands.map((hand, index) => index === 1 ? cannotFollowHands : hand) };
+    const next = playCard(adjustedState, 1, cannotFollowHands[0]!.id);
     expect(next.plays[1]!.faceDown).toBe(true);
   });
 
   it("hides face-down card identities from other players", () => {
     const hands = makeHands(4);
     const first = hands[0]![0]!;
-    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const)
-      .find((suit) => suit !== first.suit)!;
-    const afterLead = playCard(
-      createTrickState(4, hands, trumpSuit, 0),
-      0,
-      first.id,
-    );
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const).find((suit) => suit !== first.suit)!;
+    const afterLead = playCard(createTrickState(4, hands, trumpSuit, 0), 0, first.id);
     const playerOneCards = afterLead.hands[1]!.filter((card) => card.suit !== afterLead.leadSuit);
-    const adjusted = {
-      ...afterLead,
-      hands: afterLead.hands.map((hand, index) => index === 1 ? playerOneCards : hand),
-    };
+    const adjusted = { ...afterLead, hands: afterLead.hands.map((hand, index) => index === 1 ? playerOneCards : hand) };
     const hiddenCard = playerOneCards.find((card) => card.suit !== trumpSuit)!;
     const afterHiddenPlay = playCard(adjusted, 1, hiddenCard.id);
-
     expect(getTrickView(afterHiddenPlay, 2).plays[1]!.card).toBeNull();
     expect(getTrickView(afterHiddenPlay, 2).plays[1]!.faceDown).toBe(true);
     expect(getTrickView(afterHiddenPlay, 1).plays[1]!.card?.id).toBe(hiddenCard.id);
@@ -94,9 +67,44 @@ describe("304 trick play", () => {
   it("reveals trump when a trump card is played", () => {
     const hands = makeHands(4);
     const trump = hands[0]!.find((card) => card.suit === "spades")!;
-    const state = createTrickState(4, hands, "spades", 0);
-    const next = playCard(state, 0, trump.id);
+    const next = playCard(createTrickState(4, hands, "spades", 0), 0, trump.id);
     expect(next.trumpRevealed).toBe(true);
+  });
+
+  it("requires the bidder to use the indicator card to cut before reveal", () => {
+    const fullHands = makeHands(4);
+    const bidder = 0;
+    const indicator = fullHands[bidder]!.find((card) => card.suit === "spades")!;
+    const hands = fullHands.map((hand, index) =>
+      index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand,
+    );
+    const initial = createTrickState(4, hands, "spades", 1, { playerIndex: bidder, card: indicator });
+    const lead = hands[1]![0]!;
+    const afterLead = playCard(initial, 1, lead.id);
+    const bidderCannotFollow = afterLead.hands[bidder]!.filter((card) => card.suit !== afterLead.leadSuit);
+    const adjusted = { ...afterLead, hands: afterLead.hands.map((hand, index) => index === bidder ? bidderCannotFollow : hand) };
+    const otherTrump = bidderCannotFollow.find((card) => card.suit === "spades");
+    if (otherTrump) {
+      expect(() => playCard(adjusted, bidder, otherTrump.id)).toThrow(/must use the trump indicator/);
+    }
+    const cut = playCard(adjusted, bidder, indicator.id);
+    expect(cut.plays[1]!.card.id).toBe(indicator.id);
+    expect(cut.plays[1]!.faceDown).toBe(true);
+    expect(cut.trumpRevealed).toBe(true);
+    expect(cut.trumpIndicator).toBeNull();
+  });
+
+  it("returns the unused indicator to the bidder when another trump card reveals trump", () => {
+    const fullHands = makeHands(4);
+    const bidder = 0;
+    const indicator = fullHands[bidder]!.find((card) => card.suit === "spades")!;
+    const hands = fullHands.map((hand, index) => index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand);
+    const initial = createTrickState(4, hands, "spades", 1, { playerIndex: bidder, card: indicator });
+    const trump = hands[1]!.find((card) => card.suit === "spades")!;
+    const next = playCard(initial, 1, trump.id);
+    expect(next.trumpRevealed).toBe(true);
+    expect(next.trumpIndicator).toBeNull();
+    expect(next.hands[bidder]!.some((card) => card.id === indicator.id)).toBe(true);
   });
 
   it("resolves the highest trump as the trick winner", () => {
@@ -112,8 +120,7 @@ describe("304 trick play", () => {
   });
 
   it("rejects resolving an incomplete trick", () => {
-    const hands = makeHands(4);
-    const state = createTrickState(4, hands, "spades", 0);
+    const state = createTrickState(4, makeHands(4), "spades", 0);
     expect(() => resolveTrick(state)).toThrow(/not complete/);
   });
 });
