@@ -122,6 +122,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     const ready = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/ready$/i);
     if (request.method === "POST" && ready) {
       const room = findRoom(ready[1]), player = findPlayer(room, body.playerId);
+      if (room.gameState && room.gameState.phase !== "complete" && room.gameState.phase !== "redeal") return sendJson(response, 409, { error: "Readiness cannot change during an active round." });
       player.ready = Boolean(body.ready); publish(room);
       return sendJson(response, 200, { room: publicRoom(room) });
     }
