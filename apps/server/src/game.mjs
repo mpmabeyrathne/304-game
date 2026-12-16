@@ -47,6 +47,9 @@ export function applyRoomGameAction(room, playerId, action, payload = {}) {
     requireHost(room, playerId);
     if (state.phase !== "complete" && state.phase !== "redeal") {
       throw Object.assign(new Error("The current round must finish before dealing again."), { status: 409 });
+    if (room.players.length !== room.playerCount || room.players.some((player) => !player.ready)) {
+      throw Object.assign(new Error("Every seat must be filled and every player ready before the next round."), { status: 409 });
+    }
     }
     const dealer = state.phase === "complete"
       ? (state.dealerPlayerIndex + 1) % state.playerCount
