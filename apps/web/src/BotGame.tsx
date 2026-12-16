@@ -37,7 +37,7 @@ function botCard(state: Extract<RoundFlowState, { phase: "playing" }>, player: n
   const indicator = trick.trumpIndicator?.playerIndex === player ? trick.trumpIndicator.card : null;
   const canFollow = Boolean(trick.leadSuit && hand.some((card) => card.suit === trick.leadSuit));
   const legal = hand.filter((card) => !canFollow || card.suit === trick.leadSuit);
-  if (indicator && trick.leadSuit && trick.leadSuit !== state.round.trumpSuit && !canFollow) {
+  if (indicator && trick.leadSuit && trick.leadSuit !== trick.trumpSuit && !canFollow) {
     // The bidder must reveal trump with the reserved indicator when cutting.
     return indicator.id;
   }
