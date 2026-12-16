@@ -27,7 +27,7 @@ export { selectTrumpAndCompleteDeal } from "./round.js";
 export type { CompletedRound } from "./round.js";
 
 export { createTrickState, getTrickView, playCard, resolveTrick } from "./trick.js";
-export type { PlayedCard, PublicPlayedCard, TrickResult, TrickState, TrickView } from "./trick.js";
+export type { PlayedCard, PublicPlayedCard, TrickResult, TrickState, TrickView, TrumpIndicator } from "./trick.js";
 
 export { scoreRound } from "./score.js";
 export type { ContractStatus, RoundScore, TeamId } from "./score.js";
