@@ -210,7 +210,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
 
   if (!state) return renderSetup();
 
-  return <main className="local-game-shell">
+  return <div className="local-game-shell">
     <header className="local-game-header">
       <button className="local-brand" onClick={onExit}><span>304</span> SRI LANKAN 304</button>
       <div><span className="local-live-dot" /> LOCAL GAME · PASS THE DEVICE</div>
@@ -227,5 +227,5 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
       {error && <p className="local-error" role="alert">{error}</p>}
       <footer className="local-footer"><span>24 cards · 304 total points</span><span>4-player and 6-player rules</span></footer>
     </div>
-  </main>;
+  </div>;
 }
