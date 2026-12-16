@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { PremiumCardFace, PlayerAvatar } from "./PremiumVisuals";
+import { PremiumCardFace, PlayerAvatar, SeatedPlayerFigure } from "./PremiumVisuals";
 import {
   bidInRound,
   chooseRoundTrump,
@@ -111,13 +111,13 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     const active = state.phase === "playing" ? state.currentTrick : null;
     const biddingPlayer = state.phase === "bidding" ? state.bidding.currentPlayerIndex : null;
     const bidder = state.bidding.highestBid?.playerIndex;
-    return <div className="local-player-strip">
+    return <div className={`local-player-strip players-${state.playerCount}`}>
       {Array.from({ length: state.playerCount }, (_, index) => {
         const isTurn = index === currentPlayer;
         const isBidder = index === bidder;
         const count = active ? active.hands[index]?.length ?? 0 : state.initialDeal.hands[index]?.length ?? 0;
-        return <div className={`local-player-chip ${isTurn ? "turn" : ""} ${teams[index] === 0 ? "team-a" : "team-b"}`} key={index}>
-          <span className="local-player-avatar"><PlayerAvatar name={playerName(index)} team={teams[index]} /></span>
+        return <div className={`local-player-chip ${isTurn ? "turn" : ""} ${teams[index] === 0 ? "team-a" : "team-b"}`} data-seat={`seat-${index}`} key={index}>
+          <span className="local-player-avatar"><PlayerAvatar name={playerName(index)} team={teams[index]} /></span><SeatedPlayerFigure team={teams[index]} />
           <span><strong>{playerName(index)}</strong><small>Team {teams[index] === 0 ? "A" : "B"}{isBidder ? " · Bidder" : ""}</small></span>
           {isTurn && <em>{biddingPlayer !== null ? "Bidding" : "Playing"}</em>}
           <small className="local-card-count">{count} cards</small>
@@ -231,14 +231,14 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     </header>
     <div className="local-game-content">
       <div className="local-game-heading"><div><div className="local-eyebrow">THE TABLE IS LIVE</div><h1>Sri Lankan <span>304</span></h1></div><button className="local-secondary" onClick={() => startRound()}>Restart round</button></div>
-      {renderPlayers()}
+      <div className={`premium-game-scene players-${state?.playerCount ?? 4}`}>{renderPlayers()}
       {currentPlayer !== null && !turnReady ? <section className="local-action-panel local-pass-screen"><div className="local-eyebrow">PASS THE DEVICE</div><h2>Hand over to {playerName(currentPlayer)}</h2><p>Make sure the previous player cannot see your cards. Continue when you are ready.</p><button className="local-primary" onClick={() => setTurnReady(true)}>I'm ready — show my turn <span>→</span></button></section> : <>
         {state.phase === "bidding" && renderBidding()}
         {state.phase === "trump-selection" && renderTrumpSelection()}
         {state.phase === "playing" && renderPlaying()}
         {state.phase === "complete" && renderComplete()}
         {state.phase === "redeal" && <section className="local-action-panel"><div className="local-eyebrow">ALL PLAYERS PASSED</div><h2>Redeal the cards</h2><p>No bid was placed. Start a fresh deal.</p><button className="local-primary" onClick={() => startRound()}>Deal again <span>→</span></button></section>}
-      </>}
+      </>}</div>
       {error && <p className="local-error" role="alert">{error}</p>}
       <footer className="local-footer"><span>24 cards · 304 total points</span><span>4-player and 6-player rules</span></footer>
     </div>

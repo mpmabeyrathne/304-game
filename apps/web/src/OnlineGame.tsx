@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PremiumCardBack, PremiumCardFace, PlayerAvatar } from "./PremiumVisuals";
+import { PremiumCardBack, PremiumCardFace, PlayerAvatar, SeatedPlayerFigure } from "./PremiumVisuals";
 
 type Card = { id: string; suit: string; rank: string };
 type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean; isOnline?: boolean };
@@ -135,13 +135,14 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
               <div><span className="online-section-eyebrow">THE TABLE</span><h2>Players</h2></div>
               <span className="online-player-count">{game.players.filter((player) => player.isOnline).length} / {game.playerCount} online</span>
             </div>
+            <div className={`premium-online-scene players-${game.playerCount}`}>
             <div className={`online-player-strip players-${game.playerCount}`}>
               {game.players.map((player, index) => {
                 const active = index === game.currentPlayerIndex;
                 const isYou = index === game.yourPlayerIndex;
                 return (
-                  <div className={`online-player team-${player.team === 0 ? "a" : "b"} ${active ? "active-turn" : ""} ${isYou ? "is-you" : ""}`} key={player.id}>
-                    <span className="online-player-avatar"><PlayerAvatar name={player.name} team={player.team} host={player.isHost} /></span>
+                  <div className={`online-player team-${player.team === 0 ? "a" : "b"} ${active ? "active-turn" : ""} ${isYou ? "is-you" : ""}`} data-seat={`seat-${index}`} key={player.id}>
+                    <span className="online-player-avatar"><PlayerAvatar name={player.name} team={player.team} host={player.isHost} /></span><SeatedPlayerFigure team={player.team} />
                     <span className="online-player-details"><strong>{player.name}{isYou ? " (You)" : ""}</strong><small>Team {player.team === 0 ? "A" : "B"}{player.isHost ? " · Host" : ""}</small></span>
                     <span className={`online-player-presence ${player.isOnline ? "online" : "offline"}`}>{player.isOnline ? "Online" : "Offline"}</span>
                     {active && <span className="online-turn-tag">NOW PLAYING</span>}
@@ -157,7 +158,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                 {visiblePlays.length > 0 ? (
                   <div className="online-trick-cards">
                     {visiblePlays.map((play) => (
-                      <div className="online-played-card" key={play.playerIndex}>
+                      <div className={`online-played-card seat-${play.playerIndex}`} key={play.playerIndex}>
                         <small>{game.players[play.playerIndex]?.name ?? `Player ${play.playerIndex + 1}`}</small>
                         {play.card ? <PremiumCardFace card={play.card} className="online-played-face" size="table" /> : play.faceDown ? <PremiumCardBack className="online-played-face" size="table" /> : <div className="online-played-face"><span>?</span></div>}
                       </div>
@@ -171,6 +172,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                 <span>{game.phase === "playing" ? `Trump · ${game.trumpSuit ? suitNames[game.trumpSuit] : "Closed"}` : game.winningBid ? `Winning bid · ${game.winningBid.amount}` : "304 points on the table"}</span>
                 <span>{showRecentTrick ? "Trick complete" : currentPlayer ? `${currentPlayer.name}’s turn` : phaseNames[game.phase]}</span>
               </div>
+            </div>
             </div>
 
             {game.completedTricks.length > 0 && <section className="online-trick-history">
