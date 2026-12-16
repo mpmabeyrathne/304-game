@@ -97,3 +97,16 @@ test("private room state and host-only actions reject non-members and non-hosts"
     assert.equal(hostStart.data.game.phase, "bidding");
   });
 });
+
+
+test("room creation is rate limited per client", async () => {
+  await withServer(async (baseUrl) => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const result = await post(baseUrl, "/rooms", { name: `Player ${attempt}`, playerCount: 4 });
+      assert.equal(result.status, 201);
+    }
+    const blocked = await post(baseUrl, "/rooms", { name: "Too many", playerCount: 4 });
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.data.error, /Too many requests/);
+  });
+});

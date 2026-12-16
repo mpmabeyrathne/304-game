@@ -6,6 +6,25 @@ const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || "127.0.0.1";
 const rooms = new Map(loadRooms().map((room) => [room.code, room]));
 const clients = new Map();
+const rateLimits = new Map();
+const RATE_LIMIT_WINDOW_MS = 60_000;
+function rateLimit(request, path) {
+  const now = Date.now();
+  const sensitiveRoute = /^\/api\/rooms(?:\/[^/]+\/join)?$/.test(path);
+  const limit = sensitiveRoute ? 10 : 120;
+  const bucket = sensitiveRoute ? "room-entry" : "api";
+  const key = `${request.socket.remoteAddress || "unknown"}:${bucket}`;
+  let entry = rateLimits.get(key);
+  if (!entry || now >= entry.resetAt) {
+    entry = { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS };
+    rateLimits.set(key, entry);
+  }
+  entry.count += 1;
+  if (rateLimits.size > 5000) {
+    for (const [entryKey, value] of rateLimits) if (now >= value.resetAt) rateLimits.delete(entryKey);
+  }
+  return entry.count > limit ? { limit, resetAt: entry.resetAt } : null;
+}
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function createCode() {
   let code;
@@ -88,6 +107,13 @@ function removePlayer(room, playerId) {
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   const path = url.pathname.replace(/\/$/, "") || "/";
+  const limited = rateLimit(request, path);
+  if (limited) {
+    response.setHeader("Retry-After", String(Math.max(1, Math.ceil((limited.resetAt - Date.now()) / 1000))));
+    response.setHeader("RateLimit-Limit", String(limited.limit));
+    response.setHeader("RateLimit-Remaining", "0");
+    return sendJson(response, 429, { error: "Too many requests. Please wait before trying again." });
+  }
   if (request.method === "GET" && path === "/api/health") return sendJson(response, 200, { status: "ok", rooms: rooms.size });
   const eventsMatch = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/events$/i);
   if (request.method === "GET" && eventsMatch) {
