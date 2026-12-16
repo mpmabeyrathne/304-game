@@ -72,16 +72,25 @@ describe("complete 304 round flow", () => {
         : -1;
       const hand = state.currentTrick.hands[currentPlayer]!;
       const leadSuit = state.currentTrick.leadSuit;
-      const followingCard = leadSuit ? hand.find((held) => held.suit === leadSuit) : undefined;
+      const followingCard = leadSuit
+        ? hand.find((held) => held.suit === leadSuit)
+        : undefined;
+      const indicator = state.currentTrick.trumpIndicator;
       const ownsReservedIndicator =
-        state.currentTrick.trumpIndicator?.playerIndex === currentPlayer &&
+        indicator?.playerIndex === currentPlayer &&
         !state.currentTrick.trumpRevealed;
-      const card = followingCard ?? (
-        ownsReservedIndicator
-          ? state.currentTrick.trumpIndicator!.card
-          : hand[0]
-      );
-      if (!card) throw new Error("Current player has no playable card.");
+      const canUseIndicatorAsCut =
+        ownsReservedIndicator &&
+        leadSuit !== null &&
+        indicator.card.suit !== leadSuit &&
+        followingCard === undefined;
+      const card = followingCard ??
+        (canUseIndicatorAsCut ? indicator.card : undefined) ??
+        (!state.currentTrick.trumpRevealed && ownsReservedIndicator
+          ? hand.find((held) => held.suit !== state.currentTrick.trumpSuit)
+          : undefined) ??
+        hand[0];
+      if (!card) throw new Error("Current player has no legal card for the test scenario.");
       state = playInRound(state, currentPlayer, card.id);
       guard += 1;
     }
