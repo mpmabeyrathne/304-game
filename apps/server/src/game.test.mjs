@@ -63,3 +63,23 @@ test("6-player rooms start with two private cards per player", () => {
   assert.equal(view.hand.length, 2);
   assert.equal(view.teamByPlayer.length, 6);
 });
+
+test("bidding advances into trump selection and reserves the bidder's indicator", () => {
+  const room = makeRoom(4);
+  startRoomGame(room, "player-0");
+  applyRoomGameAction(room, "player-1", "bid", { amount: 200 });
+  applyRoomGameAction(room, "player-2", "pass");
+  applyRoomGameAction(room, "player-3", "pass");
+  applyRoomGameAction(room, "player-0", "pass");
+  assert.equal(room.gameState.phase, "trump-selection");
+
+  const indicator = room.gameState.initialDeal.hands[1][0];
+  applyRoomGameAction(room, "player-1", "trump", { cardId: indicator.id });
+  assert.equal(room.gameState.phase, "playing");
+  const bidderView = getPlayerGameView(room, "player-1");
+  assert.equal(bidderView.reservedTrumpCard.id, indicator.id);
+  assert.equal(bidderView.hand.length, 5);
+  const opponentView = getPlayerGameView(room, "player-2");
+  assert.equal(opponentView.reservedTrumpCard, null);
+  assert.equal("hands" in opponentView, false);
+});
