@@ -50,6 +50,7 @@ function publicRoom(room) {
   return { code: room.code, playerCount: room.playerCount, hostPlayerId: room.hostPlayerId, players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost })) };
 }
 function publish(room) {
+  room.revision = (room.revision || 0) + 1;
   room.updatedAt = Date.now();
   saveRoom(room);
   const roomPayload = `event: room
@@ -119,15 +120,26 @@ function requirePlayerSession(room, playerId, sessionToken) {
   if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
     throw Object.assign(new Error("Invalid player session. Please reconnect."), { status: 403 });
   }
+  player.lastSeenAt = Date.now();
+  room.updatedAt = player.lastSeenAt;
+  saveRoom(room);
   return player;
+}
+function destroyRoom(room, reason = "expired") {
+  rooms.delete(room.code);
+  deleteRoom(room.code);
+  for (const client of clients.get(room.code) ?? []) {
+    if (!client.response.writableEnded) {
+      client.response.write(`event: room-closed\ndata: ${JSON.stringify({ code: room.code, reason })}\n\n`);
+      client.response.end();
+    }
+  }
+  clients.delete(room.code);
 }
 function removePlayer(room, playerId) {
   room.players = room.players.filter((player) => player.id !== playerId);
   if (!room.players.length) {
-    rooms.delete(room.code);
-    deleteRoom(room.code);
-    for (const client of clients.get(room.code) ?? []) client.response.end();
-    clients.delete(room.code);
+    destroyRoom(room, "empty");
     return;
   }
   if (!room.players.some((player) => player.isHost)) {
@@ -137,6 +149,9 @@ function removePlayer(room, playerId) {
   publish(room);
 }
 const server = createServer(async (request, response) => {
+  const requestId = randomUUID();
+  const requestStartedAt = Date.now();
+  response.setHeader("X-Request-Id", requestId);
   const url = new URL(request.url || "/", "http://localhost");
   const path = url.pathname.replace(/\/$/, "") || "/";
   const limited = rateLimit(request, path);
@@ -174,6 +189,8 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
 
 `);
     if (!clients.has(room.code)) clients.set(room.code, new Set());
+    room.updatedAt = Date.now();
+    saveRoom(room);
     const client = { response, playerId };
     clients.get(room.code).add(client);
     const heartbeat = setInterval(() => {
