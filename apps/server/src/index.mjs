@@ -127,7 +127,7 @@ const server = createServer(async (request, response) => {
     }
     const leave = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/leave$/i);
     if (request.method === "POST" && leave) {
-      const room = findRoom(leave[1]); findPlayer(room, body.playerId); removePlayer(room, body.playerId);
+      const room = findRoom(leave[1]); findPlayer(room, body.playerId);\n      if (room.gameState && room.gameState.phase !== "complete" && room.gameState.phase !== "redeal") return sendJson(response, 409, { error: "Finish the current round before leaving the room." });\n      removePlayer(room, body.playerId);
       return sendJson(response, 200, { ok: true });
     }
     return sendJson(response, 404, { error: "Endpoint not found." });
