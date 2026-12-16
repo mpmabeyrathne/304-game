@@ -12,7 +12,8 @@ export type GameView = {
   hand: Card[];
   bidding: { currentPlayerIndex: number; highestBid: { playerIndex: number; amount: number } | null };
   winningBid: { playerIndex: number; amount: number } | null;
-  trumpSuit: string | null;\n  reservedTrumpCard: Card | null;
+  trumpSuit: string | null;
+  reservedTrumpCard: Card | null;
   trick: { leaderPlayerIndex: number; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] } | null;
   completedTricks: { winnerPlayerIndex: number }[];
   score: { teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" } | null;
