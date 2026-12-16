@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PremiumCardBack, PremiumCardFace, PlayerAvatar } from "./PremiumVisuals";
 
 type Card = { id: string; suit: string; rank: string };
 type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean; isOnline?: boolean };
@@ -33,14 +34,7 @@ const phaseNames: Record<GameView["phase"], string> = {
 };
 
 function CardTile({ card, disabled, onClick, hint }: { card: Card; disabled: boolean; onClick: () => void; hint?: string }) {
-  const red = card.suit === "hearts" || card.suit === "diamonds";
-  return (
-    <button type="button" className={`online-card ${red ? "is-red" : ""}`} disabled={disabled} onClick={onClick} aria-label={`${card.rank} of ${suitNames[card.suit] ?? card.suit}${hint ? `, ${hint}` : ""}`}>
-      <span className="online-card-corner">{card.rank}<small>{suitSymbols[card.suit] ?? "?"}</small></span>
-      <span className="online-card-suit" aria-hidden="true">{suitSymbols[card.suit] ?? "?"}</span>
-      <span className="online-card-label">{hint ?? suitNames[card.suit] ?? card.suit}</span>
-    </button>
-  );
+  return <PremiumCardFace card={card} disabled={disabled} onClick={onClick} hint={hint} className="online-card" size="hand" />;
 }
 
 export default function OnlineGame({ roomCode, playerId, sessionToken, game, isHost, onExit, onGameUpdate }: Props) {
@@ -148,7 +142,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                 const isYou = index === game.yourPlayerIndex;
                 return (
                   <div className={`online-player team-${player.team === 0 ? "a" : "b"} ${active ? "active-turn" : ""} ${isYou ? "is-you" : ""}`} key={player.id}>
-                    <span className="online-player-avatar">{player.name.slice(0, 1).toUpperCase()}</span>
+                    <span className="online-player-avatar"><PlayerAvatar name={player.name} team={player.team} host={player.isHost} /></span>
                     <span className="online-player-details"><strong>{player.name}{isYou ? " (You)" : ""}</strong><small>Team {player.team === 0 ? "A" : "B"}{player.isHost ? " · Host" : ""}</small></span>
                     <span className={`online-player-presence ${player.isOnline ? "online" : "offline"}`}>{player.isOnline ? "Online" : "Offline"}</span>
                     {active && <span className="online-turn-tag">NOW PLAYING</span>}
@@ -166,9 +160,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                     {visiblePlays.map((play) => (
                       <div className="online-played-card" key={play.playerIndex}>
                         <small>{game.players[play.playerIndex]?.name ?? `Player ${play.playerIndex + 1}`}</small>
-                        <div className={`online-played-face ${play.card && (play.card.suit === "hearts" || play.card.suit === "diamonds") ? "is-red" : ""} ${!play.card && play.faceDown ? "is-hidden" : ""}`}>
-                          {play.card ? <><strong>{play.card.rank}</strong><span>{suitSymbols[play.card.suit] ?? "?"}</span></> : <span>{play.faceDown ? "304" : "?"}</span>}
-                        </div>
+                        {play.card ? <PremiumCardFace card={play.card} className="online-played-face" size="table" /> : play.faceDown ? <PremiumCardBack className="online-played-face" size="table" /> : <div className="online-played-face"><span>?</span></div>}
                       </div>
                     ))}
                   </div>
@@ -188,7 +180,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                 <strong>Trick {index + 1} · Won by {game.players[completed.winnerPlayerIndex]?.name ?? `Player ${completed.winnerPlayerIndex + 1}`}</strong>
                 <div className="online-history-cards">{completed.plays.map((play) => <span key={play.playerIndex}>
                   <small>{game.players[play.playerIndex]?.name ?? `Player ${play.playerIndex + 1}`}</small>
-                  {play.card ? <b className={play.card.suit === "hearts" || play.card.suit === "diamonds" ? "is-red" : ""}>{play.card.rank}{suitSymbols[play.card.suit] ?? "?"}</b> : <b className="is-hidden">Face-down</b>}
+                  {play.card ? <PremiumCardFace card={play.card} className="history-premium-card" size="mini" /> : <PremiumCardBack className="history-premium-card" size="mini" />}
                 </span>)}</div>
               </div>)}
             </section>}
