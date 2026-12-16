@@ -17,6 +17,8 @@ export type GameView = {
   trick: { leaderPlayerIndex: number; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] } | null;
   completedTricks: { winnerPlayerIndex: number }[];
   score: { teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" } | null;
+  matchScore: Record<0 | 1, number>;
+  roundHistory: { roundNumber: number; teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" }[];
 };
 type Props = { roomCode: string; playerId: string; game: GameView | null; isHost: boolean; onExit: () => void; onGameUpdate: (game: GameView) => void };
 
@@ -96,12 +98,14 @@ export default function OnlineGame({ roomCode, playerId, game, isHost, onExit, o
         {game.phase === "trump-selection" && myTurn && <p className="online-muted">Choose one card from your hand. Its suit becomes trump.</p>}
         {game.phase === "playing" && myTurn && <p className="online-muted">Select a legal card from your hand to play.</p>}
         {game.phase === "redeal" && isHost && <button className="primary-button full-button" disabled={busy} onClick={() => void act("next-round")}>Deal again →</button>}
+        <div className="online-score"><div><span>Match · Team A</span><strong>{game.matchScore[0]}</strong></div><div><span>Match · Team B</span><strong>{game.matchScore[1]}</strong></div></div>
         {game.phase === "complete" && game.score && <>
-          <div className="online-score"><div><span>Team A</span><strong>{game.score.teamPoints[0]}</strong></div><div><span>Team B</span><strong>{game.score.teamPoints[1]}</strong></div></div>
+          <p className="online-muted">This round: Team A {game.score.teamPoints[0]} · Team B {game.score.teamPoints[1]}</p>
           <p className={game.score.contractStatus === "success" ? "online-success" : "online-failed"}>Contract {game.score.contractStatus === "success" ? "successful" : "failed"} · Bid {game.score.bidAmount}</p>
           {isHost && <button className="primary-button full-button" disabled={busy} onClick={() => void act("next-round")}>Next round →</button>}
         </>}
         {error && <p className="form-error">{error}</p>}
+        {game.roundHistory.length > 0 && <div className="online-round-info"><span>Completed rounds</span><strong>{game.roundHistory.length}</strong><span>Last contract</span><strong>{game.roundHistory[game.roundHistory.length - 1].contractStatus}</strong></div>}
         <div className="online-round-info"><span>Winning bid</span><strong>{game.winningBid ? game.winningBid.amount : "—"}</strong><span>Trump</span><strong>{game.trumpSuit ? suitNames[game.trumpSuit] : "Not revealed"}</strong><span>Round tricks</span><strong>{game.completedTricks.length}</strong></div>
       </aside>
     </div>
