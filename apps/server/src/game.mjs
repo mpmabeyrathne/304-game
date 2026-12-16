@@ -109,7 +109,7 @@ export function getPlayerGameView(room, playerId) {
   let hand = [];
   let currentPlayerIndex = null;
   let trumpSuit = null;
-  let reservedTrumpCard = null;
+  let reservedTrumpCard = null;\n  let revealedTrumpIndicator = null;
   let trick = null;
   let completedTricks = [];
   let winningBid = state.bidding.highestBid;
@@ -121,7 +121,7 @@ export function getPlayerGameView(room, playerId) {
   } else if (state.phase === "playing") {
     hand = state.currentTrick.hands[index] || [];
     currentPlayerIndex = (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % state.playerCount;
-    trumpSuit = state.currentTrick.trumpRevealed ? state.currentTrick.trumpSuit : null;
+    trumpSuit = state.currentTrick.trumpRevealed ? state.currentTrick.trumpSuit : null;\n    if (state.currentTrick.trumpRevealed) revealedTrumpIndicator = state.round.trumpIndicator.card;
     if (state.currentTrick.trumpIndicator?.playerIndex === index) reservedTrumpCard = state.currentTrick.trumpIndicator.card;
     trick = getTrickView(state.currentTrick, index);
     completedTricks = state.completedTricks.map((result) => ({

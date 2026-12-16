@@ -165,6 +165,10 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     return <>
       <section className="local-table">
         <div className="local-table-topline"><span>TRICK {trickCompleteCount + 1} / {24 / state.playerCount}</span><span>{trick.trumpRevealed ? `TRUMP · ${SUIT_LABEL[state.round.trumpSuit].toUpperCase()}` : "TRUMP · CLOSED"}</span></div>
+        {trick.trumpRevealed && <div className="trump-reveal-panel">
+          <div className="trump-reveal-suit"><span className="trump-reveal-label">TRUMP SUIT</span><strong>{SUIT_SYMBOL[state.round.trumpSuit]} {SUIT_LABEL[state.round.trumpSuit]}</strong></div>
+          <div className="trump-reveal-indicator"><span className="trump-reveal-label">WINNING BIDDER’S FACE-DOWN CARD</span><CardFace card={state.round.trumpIndicator.card} /></div>
+        </div>}
         <div className="local-trick-area">
           {Array.from({ length: state.playerCount }, (_, index) => {
             const play = trick.plays.find((entry) => entry.playerIndex === index);
