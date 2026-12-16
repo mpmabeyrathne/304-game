@@ -94,6 +94,34 @@ describe("304 trick play", () => {
     expect(cut.trumpIndicator).toBeNull();
   });
 
+  it("allows the bidder to lead an ordinary trump card from the second trick", () => {
+    const fullHands = makeHands(4);
+    const bidder = 0;
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const)
+      .find((suit) => fullHands[bidder]!.filter((card) => card.suit === suit).length >= 2)!;
+    const bidderTrumpCards = fullHands[bidder]!.filter((card) => card.suit === trumpSuit);
+    const indicator = bidderTrumpCards[0]!;
+    const ordinaryTrump = bidderTrumpCards[1]!;
+    const hands = fullHands.map((hand, index) =>
+      index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand,
+    );
+    const secondTrick = createTrickState(
+      4,
+      hands,
+      trumpSuit,
+      bidder,
+      { playerIndex: bidder, card: indicator },
+      false,
+      false,
+    );
+
+    const next = playCard(secondTrick, bidder, ordinaryTrump.id);
+
+    expect(next.trumpRevealed).toBe(true);
+    expect(next.trumpIndicator).toBeNull();
+    expect(next.hands[bidder]!.some((card) => card.id === indicator.id)).toBe(true);
+  });
+
   it("allows the bidder to lead the reserved indicator when every playable card is trump", () => {
     const fullHands = makeHands(6);
     const bidder = 0;
