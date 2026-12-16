@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { PremiumCardFace, PlayerAvatar } from "./PremiumVisuals";
 import {
   bidInRound,
   chooseRoundTrump,
@@ -36,15 +37,7 @@ function CardFace({ card, onClick, disabled = false, selected = false }: {
   disabled?: boolean;
   selected?: boolean;
 }) {
-  const red = card.suit === "hearts" || card.suit === "diamonds";
-  const content = <>
-    <span className="local-card-corner">{card.rank}<br />{SUIT_SYMBOL[card.suit]}</span>
-    <span className="local-card-center">{SUIT_SYMBOL[card.suit]}</span>
-    <span className="local-card-bottom">{card.rank}</span>
-  </>;
-  return onClick
-    ? <button type="button" className={`local-card ${red ? "red" : ""} ${selected ? "selected" : ""}`} onClick={onClick} disabled={disabled} aria-label={`${card.rank} of ${SUIT_LABEL[card.suit]}`}>{content}</button>
-    : <div className={`local-card played-card ${red ? "red" : ""}`}>{content}</div>;
+  return <PremiumCardFace card={card} onClick={onClick} disabled={disabled} selected={selected} className="local-card" size={onClick ? "hand" : "table"} />;
 }
 
 function playerName(index: number): string {
@@ -124,7 +117,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
         const isBidder = index === bidder;
         const count = active ? active.hands[index]?.length ?? 0 : state.initialDeal.hands[index]?.length ?? 0;
         return <div className={`local-player-chip ${isTurn ? "turn" : ""} ${teams[index] === 0 ? "team-a" : "team-b"}`} key={index}>
-          <span className="local-player-avatar">{index + 1}</span>
+          <span className="local-player-avatar"><PlayerAvatar name={playerName(index)} team={teams[index]} /></span>
           <span><strong>{playerName(index)}</strong><small>Team {teams[index] === 0 ? "A" : "B"}{isBidder ? " · Bidder" : ""}</small></span>
           {isTurn && <em>{biddingPlayer !== null ? "Bidding" : "Playing"}</em>}
           <small className="local-card-count">{count} cards</small>
