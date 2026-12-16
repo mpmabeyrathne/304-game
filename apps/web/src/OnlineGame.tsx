@@ -15,6 +15,7 @@ export type GameView = {
   winningBid: { playerIndex: number; amount: number } | null;
   trumpSuit: string | null;
   reservedTrumpCard: Card | null;
+  revealedTrumpIndicator: Card | null;
   trick: { leaderPlayerIndex: number; leadSuit: string | null; trumpRevealed: boolean; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] } | null;
   completedTricks: { winnerPlayerIndex: number; leadSuit: string | null; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] }[];
   score: { teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" } | null;
@@ -153,6 +154,10 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
 
             <div className="online-felt-table">
               <div className="online-felt-topline"><span>ROUND {game.roundNumber}</span><span>{game.completedTricks.length} / {tricksTotal} TRICKS</span></div>
+              {game.trumpSuit && game.revealedTrumpIndicator && <div className="trump-reveal-panel online-trump-reveal">
+                <div className="trump-reveal-suit"><span className="trump-reveal-label">TRUMP SUIT</span><strong>{({ hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" } as Record<string, string>)[game.trumpSuit]} {suitNames[game.trumpSuit]}</strong></div>
+                <div className="trump-reveal-indicator"><span className="trump-reveal-label">WINNING BIDDER’S FACE-DOWN CARD</span><PremiumCardFace card={game.revealedTrumpIndicator} className="online-played-face" size="table" /></div>
+              </div>}
               <div className="online-trick-area">
                 <div className="online-table-watermark">304</div>
                 {visiblePlays.length > 0 ? (
