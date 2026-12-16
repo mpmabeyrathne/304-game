@@ -38,13 +38,13 @@ async function withServer(run) {
   }
 }
 
+const sessions = new Map();
 async function post(baseUrl, path, body) {
-  const response = await fetch(`${baseUrl}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return { status: response.status, data: await response.json() };
+  const payload = body.playerId && sessions.has(body.playerId) && !body.sessionToken ? { ...body, sessionToken: sessions.get(body.playerId) } : body;
+  const response = await fetch(`${baseUrl}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await response.json();
+  if (data.playerId && data.sessionToken) sessions.set(data.playerId, data.sessionToken);
+  return { status: response.status, data };
 }
 
 test("API rejects malformed, non-object, and oversized request bodies", async () => {
@@ -86,9 +86,17 @@ test("private room state and host-only actions reject non-members and non-hosts"
       assert.equal(ready.status, 200);
     }
 
-    const outsiderState = await fetch(`${baseUrl}/rooms/${code}/state?playerId=outsider`);
+    const outsiderState = await fetch(`${baseUrl}/rooms/${code}/state?playerId=outsider&sessionToken=invalid`);
     assert.equal(outsiderState.status, 403);
 
+    assert.match(created.data.sessionToken, /^[a-f0-9]{64}$/);
+    assert.equal("sessionToken" in created.data.room.players[0], false);
+    const missingToken = await fetch(`${baseUrl}/rooms/${code}/state?playerId=${players[0].id}`);
+    assert.equal(missingToken.status, 403);
+    const wrongToken = await fetch(`${baseUrl}/rooms/${code}/state?playerId=${players[0].id}&sessionToken=${"0".repeat(64)}`);
+    assert.equal(wrongToken.status, 403);
+    const stolenToken = await post(baseUrl, `/rooms/${code}/ready`, { playerId: players[1].id, sessionToken: sessions.get(players[0].id), ready: true });
+    assert.equal(stolenToken.status, 403);
     const nonHostStart = await post(baseUrl, `/rooms/${code}/start`, { playerId: players[1].id });
     assert.equal(nonHostStart.status, 403);
 
