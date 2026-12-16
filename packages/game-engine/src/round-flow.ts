@@ -191,6 +191,7 @@ export function playInRound(
     trickResult.winnerPlayerIndex,
     updatedTrick.trumpIndicator,
     updatedTrick.trumpRevealed,
+    false,
   );
 
   return { ...state, currentTrick, completedTricks };
