@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { applyRoomGameAction, getPlayerGameView, startRoomGame } from "./game.mjs";
-import { deleteRoom, loadRooms, saveRoom } from "./storage.mjs";
+import { closeDatabase, deleteRoom, loadRooms, saveRoom, storageHealthCheck } from "./storage.mjs";
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || "127.0.0.1";
 const rooms = new Map(loadRooms().map((room) => [room.code, room]));
@@ -18,6 +18,11 @@ for (const room of rooms.values()) {
 const clients = new Map();
 const rateLimits = new Map();
 const RATE_LIMIT_WINDOW_MS = 60_000;
+const ROOM_IDLE_TTL_MS = Number(process.env.ROOM_IDLE_TTL_MS || 2 * 60 * 60 * 1000);
+const ROOM_ACTIVE_TTL_MS = Number(process.env.ROOM_ACTIVE_TTL_MS || 24 * 60 * 60 * 1000);
+const ROOM_CLEANUP_INTERVAL_MS = Number(process.env.ROOM_CLEANUP_INTERVAL_MS || 10 * 60 * 1000);
+const startedAt = Date.now();
+let shuttingDown = false;
 function rateLimit(request, path) {
   const now = Date.now();
   const sensitiveRoute = /^\/api\/rooms(?:\/[^/]+\/join)?$/.test(path);
@@ -45,6 +50,7 @@ function publicRoom(room) {
   return { code: room.code, playerCount: room.playerCount, hostPlayerId: room.hostPlayerId, players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost })) };
 }
 function publish(room) {
+  room.revision = (room.revision || 0) + 1;
   room.updatedAt = Date.now();
   saveRoom(room);
   const roomPayload = `event: room
@@ -114,15 +120,34 @@ function requirePlayerSession(room, playerId, sessionToken) {
   if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
     throw Object.assign(new Error("Invalid player session. Please reconnect."), { status: 403 });
   }
+  player.lastSeenAt = Date.now();
+  room.updatedAt = player.lastSeenAt;
+  saveRoom(room);
   return player;
 }
+function destroyRoom(room, reason = "expired") {
+  rooms.delete(room.code);
+  deleteRoom(room.code);
+  for (const client of clients.get(room.code) ?? []) {
+    if (!client.response.writableEnded) {
+      client.response.write(`event: room-closed\ndata: ${JSON.stringify({ code: room.code, reason })}\n\n`);
+      client.response.end();
+    }
+  }
+  clients.delete(room.code);
+}
 function removePlayer(room, playerId) {
+  const listeners = clients.get(room.code);
+  for (const client of listeners ?? []) {
+    if (client.playerId === playerId) {
+      if (!client.response.writableEnded) client.response.end();
+      listeners.delete(client);
+    }
+  }
+  if (listeners?.size === 0) clients.delete(room.code);
   room.players = room.players.filter((player) => player.id !== playerId);
   if (!room.players.length) {
-    rooms.delete(room.code);
-    deleteRoom(room.code);
-    for (const client of clients.get(room.code) ?? []) client.response.end();
-    clients.delete(room.code);
+    destroyRoom(room, "empty");
     return;
   }
   if (!room.players.some((player) => player.isHost)) {
@@ -132,6 +157,9 @@ function removePlayer(room, playerId) {
   publish(room);
 }
 const server = createServer(async (request, response) => {
+  const requestId = randomUUID();
+  const requestStartedAt = Date.now();
+  response.setHeader("X-Request-Id", requestId);
   const url = new URL(request.url || "/", "http://localhost");
   const path = url.pathname.replace(/\/$/, "") || "/";
   const limited = rateLimit(request, path);
@@ -141,7 +169,18 @@ const server = createServer(async (request, response) => {
     response.setHeader("RateLimit-Remaining", "0");
     return sendJson(response, 429, { error: "Too many requests. Please wait before trying again." });
   }
-  if (request.method === "GET" && path === "/api/health") return sendJson(response, 200, { status: "ok", rooms: rooms.size });
+  if (request.method === "GET" && path === "/api/health") {
+    return sendJson(response, 200, { status: "ok", rooms: rooms.size, uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000) });
+  }
+  if (request.method === "GET" && path === "/api/ready") {
+    try {
+      storageHealthCheck();
+      return sendJson(response, 200, { status: "ready", rooms: rooms.size });
+    } catch (error) {
+      console.error(JSON.stringify({ level: "error", event: "readiness_check_failed", requestId, message: error.message }));
+      return sendJson(response, 503, { status: "not-ready", error: "Storage is unavailable." });
+    }
+  }
   const eventsMatch = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/events$/i);
   if (request.method === "GET" && eventsMatch) {
     let room;
@@ -158,6 +197,8 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
 
 `);
     if (!clients.has(room.code)) clients.set(room.code, new Set());
+    room.updatedAt = Date.now();
+    saveRoom(room);
     const client = { response, playerId };
     clients.get(room.code).add(client);
     const heartbeat = setInterval(() => {
@@ -178,7 +219,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
       if (!name) return sendJson(response, 400, { error: "Enter a display name before creating a room." });
       if (playerCount !== 4 && playerCount !== 6) return sendJson(response, 400, { error: "A room must have 4 or 6 players." });
       const code = createCode(), playerId = randomUUID(), sessionToken = randomBytes(32).toString("hex");
-      const room = { code, playerCount, hostPlayerId: playerId, players: [{ id: playerId, sessionToken, name, team: 0, ready: false, isHost: true }], gameState: null, roundNumber: 0, matchScore: { 0: 0, 1: 0 }, roundHistory: [], recordedRoundNumber: 0, updatedAt: Date.now() };
+      const room = { code, playerCount, hostPlayerId: playerId, players: [{ id: playerId, sessionToken, name, team: 0, ready: false, isHost: true, lastSeenAt: Date.now() }], gameState: null, roundNumber: 0, matchScore: { 0: 0, 1: 0 }, roundHistory: [], recordedRoundNumber: 0, revision: 0, processedActions: [], updatedAt: Date.now() };
       rooms.set(code, room); publish(room);
       return sendJson(response, 201, { room: publicRoom(room), playerId, sessionToken });
     }
@@ -190,7 +231,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
       if (room.players.length >= room.playerCount) return sendJson(response, 409, { error: "This room is full." });
       if (room.players.some((player) => player.name.toLowerCase() === name.toLowerCase())) return sendJson(response, 409, { error: "That display name is already in this room." });
       const playerId = randomUUID(), sessionToken = randomBytes(32).toString("hex");
-      room.players.push({ id: playerId, sessionToken, name, team: room.players.length % 2, ready: false, isHost: false });
+      room.players.push({ id: playerId, sessionToken, name, team: room.players.length % 2, ready: false, isHost: false, lastSeenAt: Date.now() });
       publish(room);
       return sendJson(response, 201, { room: publicRoom(room), playerId, sessionToken });
     }
@@ -198,7 +239,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     if (request.method === "POST" && reconnect) {
       const room = findRoom(reconnect[1]);
       requirePlayerSession(room, body.playerId, body.sessionToken);
-      return sendJson(response, 200, { room: publicRoom(room), playerId: body.playerId, game: getPlayerGameView(room, body.playerId) });
+      return sendJson(response, 200, { room: publicRoom(room), playerId: body.playerId, game: getPlayerGameView(room, body.playerId), revision: room.revision || 0 });
     }
     const ready = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/ready$/i);
     if (request.method === "POST" && ready) {
@@ -225,9 +266,26 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     if (request.method === "POST" && gameAction) {
       const room = findRoom(gameAction[1]);
       requirePlayerSession(room, body.playerId, body.sessionToken);
+      const actionId = body.actionId;
+      if (actionId !== undefined && (typeof actionId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(actionId))) {
+        return sendJson(response, 400, { error: "A valid action ID is required." });
+      }
+      if (actionId) {
+        const previous = (room.processedActions || []).find((entry) => entry.id === actionId);
+        if (previous) {
+          if (previous.playerId !== body.playerId) return sendJson(response, 409, { error: "This action ID has already been used." });
+          return sendJson(response, 200, { game: previous.game, revision: previous.revision, duplicate: true });
+        }
+      }
       applyRoomGameAction(room, body.playerId, gameAction[2], body);
+      const game = getPlayerGameView(room, body.playerId);
+      if (actionId) {
+        room.processedActions ??= [];
+        room.processedActions.push({ id: actionId, playerId: body.playerId, game, revision: (room.revision || 0) + 1 });
+        if (room.processedActions.length > 100) room.processedActions.splice(0, room.processedActions.length - 100);
+      }
       publish(room);
-      return sendJson(response, 200, { game: getPlayerGameView(room, body.playerId) });
+      return sendJson(response, 200, { game, revision: room.revision || 0, duplicate: false });
     }
     const leave = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/leave$/i);
     if (request.method === "POST" && leave) {
@@ -241,11 +299,40 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500
       ? error.status
       : 500;
-    if (status === 500) console.error("Unhandled room API error:", error);
+    if (status === 500) console.error(JSON.stringify({ level: "error", event: "request_failed", requestId, method: request.method, path, durationMs: Date.now() - requestStartedAt, message: error.message, stack: error.stack }));
     return sendJson(response, status, {
       error: status === 500 ? "Internal server error." : error.message,
+      requestId,
     });
   }
 });
-setInterval(() => { const expiry = Date.now() - 2 * 60 * 60 * 1000; for (const room of rooms.values()) if (room.updatedAt < expiry) removePlayer(room, room.hostPlayerId); }, 10 * 60 * 1000).unref();
-server.listen(PORT, HOST, () => console.log(`304 room server listening on http://${HOST}:${PORT}`));
+const cleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const room of [...rooms.values()]) {
+    const active = room.gameState && !["complete", "redeal"].includes(room.gameState.phase);
+    const ttl = active ? ROOM_ACTIVE_TTL_MS : ROOM_IDLE_TTL_MS;
+    if (clients.get(room.code)?.size) continue;
+    if (now - (room.updatedAt || 0) >= ttl) destroyRoom(room, "expired");
+  }
+}, Math.max(100, ROOM_CLEANUP_INTERVAL_MS));
+cleanupTimer.unref();
+
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  clearInterval(cleanupTimer);
+  console.log(JSON.stringify({ level: "info", event: "server_shutdown", signal, rooms: rooms.size }));
+  for (const listeners of clients.values()) {
+    for (const client of listeners) if (!client.response.writableEnded) client.response.end();
+  }
+  clients.clear();
+  server.close(() => {
+    try { closeDatabase(); } catch (error) {
+      console.error(JSON.stringify({ level: "error", event: "database_close_failed", message: error.message }));
+    }
+  });
+  server.closeAllConnections?.();
+}
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));
+server.listen(PORT, HOST, () => console.log(JSON.stringify({ level: "info", event: "server_started", host: HOST, port: PORT, nodeEnv: process.env.NODE_ENV || "development" })));

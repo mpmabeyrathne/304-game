@@ -42,6 +42,11 @@ export function deleteRoom(code) {
   deleteRoomStatement.run(code);
 }
 
+export function storageHealthCheck() {
+  database.prepare("SELECT 1 AS ok").get();
+  return true;
+}
+
 export function closeDatabase() {
   database.close();
 }

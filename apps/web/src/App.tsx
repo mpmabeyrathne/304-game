@@ -60,6 +60,13 @@ function App() {
     events.onopen = () => setError("");
     events.addEventListener("room", (event) => setRoom(JSON.parse((event as MessageEvent<string>).data) as Room));
     events.addEventListener("game", (event) => { setGame(JSON.parse((event as MessageEvent<string>).data) as GameView); setScreen("game"); });
+    events.addEventListener("room-closed", () => {
+      events.close();
+      localStorage.removeItem(SESSION_KEY);
+      setRoom(null); setGame(null); setPlayerId(""); setSessionToken("");
+      setScreen("home");
+      setError("This room has closed because it became inactive.");
+    });
     events.onerror = () => setError("Connection interrupted. Reconnecting to the room…");
     return () => events.close();
   }, [screen, room?.code, playerId, sessionToken]);

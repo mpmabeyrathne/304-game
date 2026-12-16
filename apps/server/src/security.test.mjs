@@ -9,12 +9,12 @@ import { setTimeout as delay } from "node:timers/promises";
 
 const serverFile = fileURLToPath(new URL("./index.mjs", import.meta.url));
 
-async function withServer(run) {
+async function withServer(run, extraEnv = {}) {
   const port = 43000 + (process.pid % 10000);
   const baseUrl = `http://127.0.0.1:${port}/api`;
   const directory = mkdtempSync(join(tmpdir(), "304-security-test-"));
   const child = spawn(process.execPath, [serverFile], {
-    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DB_PATH: join(directory, "rooms.sqlite") },
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DB_PATH: join(directory, "rooms.sqlite"), ...extraEnv },
     stdio: "ignore",
   });
   try {
@@ -119,4 +119,84 @@ test("room creation is rate limited per client", async () => {
     assert.equal(blocked.status, 429);
     assert.match(blocked.data.error, /Too many requests/);
   });
+});
+
+
+test("player sessions cannot read or act as another player, and action retries are idempotent", async () => {
+  await withServer(async (baseUrl) => {
+    const created = await post(baseUrl, "/rooms", { name: "Host", playerCount: 4 });
+    const code = created.data.room.code;
+    const players = [{ id: created.data.playerId, name: "Host" }];
+    for (const name of ["Player 2", "Player 3", "Player 4"]) {
+      const joined = await post(baseUrl, `/rooms/${code}/join`, { name });
+      players.push({ id: joined.data.playerId, name });
+    }
+
+    const hostToken = sessions.get(players[0].id);
+    const secondToken = sessions.get(players[1].id);
+    const privateStateTheft = await fetch(`${baseUrl}/rooms/${code}/state?playerId=${players[1].id}&sessionToken=${hostToken}`);
+    assert.equal(privateStateTheft.status, 403);
+
+    const impersonation = await post(baseUrl, `/rooms/${code}/ready`, {
+      playerId: players[1].id,
+      sessionToken: hostToken,
+      ready: true,
+    });
+    assert.equal(impersonation.status, 403);
+
+    for (const player of players) {
+      const ready = await post(baseUrl, `/rooms/${code}/ready`, { playerId: player.id, ready: true });
+      assert.equal(ready.status, 200);
+    }
+    const started = await post(baseUrl, `/rooms/${code}/start`, { playerId: players[0].id });
+    assert.equal(started.status, 200);
+
+    const stateResponse = await fetch(`${baseUrl}/rooms/${code}/state?playerId=${players[0].id}&sessionToken=${hostToken}`);
+    const state = (await stateResponse.json()).game;
+    const currentIndex = state.bidding.currentPlayerIndex;
+    const currentPlayer = players[currentIndex];
+    const currentToken = sessions.get(currentPlayer.id);
+    const action = state.bidding.highestBid === null ? "bid" : "pass";
+    const payload = {
+      playerId: currentPlayer.id,
+      sessionToken: currentToken,
+      actionId: "retry-action-0001",
+      ...(action === "bid" ? { amount: 200 } : {}),
+    };
+    const first = await post(baseUrl, `/rooms/${code}/game/${action}`, payload);
+    assert.equal(first.status, 200);
+    assert.equal(first.data.duplicate, false);
+
+    const retry = await post(baseUrl, `/rooms/${code}/game/${action}`, payload);
+    assert.equal(retry.status, 200);
+    assert.equal(retry.data.duplicate, true);
+    assert.deepEqual(retry.data.game, first.data.game);
+
+    const reusedByAnotherPlayer = await post(baseUrl, `/rooms/${code}/game/pass`, {
+      playerId: players[(currentIndex + 1) % players.length].id,
+      sessionToken: sessions.get(players[(currentIndex + 1) % players.length].id),
+      actionId: "retry-action-0001",
+    });
+    assert.equal(reusedByAnotherPlayer.status, 409);
+  });
+});
+
+test("readiness endpoint checks storage and abandoned rooms are fully removed", async () => {
+  await withServer(async (baseUrl) => {
+    const readiness = await fetch(`${baseUrl}/ready`);
+    assert.equal(readiness.status, 200);
+    assert.equal((await readiness.json()).status, "ready");
+
+    const created = await post(baseUrl, "/rooms", { name: "Temporary", playerCount: 4 });
+    assert.equal(created.status, 201);
+    await delay(700);
+
+    const health = await fetch(`${baseUrl}/health`);
+    assert.equal((await health.json()).rooms, 0);
+    const reconnect = await post(baseUrl, `/rooms/${created.data.room.code}/reconnect`, {
+      playerId: created.data.playerId,
+      sessionToken: sessions.get(created.data.playerId),
+    });
+    assert.equal(reconnect.status, 404);
+  }, { ROOM_IDLE_TTL_MS: "300", ROOM_CLEANUP_INTERVAL_MS: "100" });
 });

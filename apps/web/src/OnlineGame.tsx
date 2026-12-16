@@ -34,7 +34,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
       const response = await fetch(`/api/rooms/${roomCode}/game/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playerId, sessionToken, ...payload }),
+        body: JSON.stringify({ playerId, sessionToken, actionId: crypto.randomUUID(), ...payload }),
       });
       const result = await response.json() as { game?: GameView; error?: string };
       if (!response.ok) throw new Error(result.error || "Unable to update the game.");
