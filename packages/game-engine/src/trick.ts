@@ -4,14 +4,19 @@ import type { PlayerCount } from "./game.js";
 export interface PlayedCard {
   readonly playerIndex: number;
   readonly card: Card;
-  /** The card identity is private to the server while this flag is true. */
   readonly faceDown: boolean;
+}
+
+export interface TrumpIndicator {
+  readonly playerIndex: number;
+  readonly card: Card;
 }
 
 export interface TrickState {
   readonly playerCount: PlayerCount;
   readonly trumpSuit: Suit;
   readonly trumpRevealed: boolean;
+  readonly trumpIndicator: TrumpIndicator | null;
   readonly leaderPlayerIndex: number;
   readonly leadSuit: Suit | null;
   readonly plays: readonly PlayedCard[];
@@ -24,20 +29,17 @@ export interface TrickResult {
   readonly winningCard: Card;
   readonly leadSuit: Suit;
   readonly trumpSuit: Suit;
-  /** All cards played in this trick, retained for round scoring. */
   readonly plays: readonly PlayedCard[];
 }
 
 export interface PublicPlayedCard {
   readonly playerIndex: number;
-  /** Null means the card identity must not be sent to this viewer. */
   readonly card: Card | null;
   readonly faceDown: boolean;
 }
 
 export interface TrickView {
   readonly playerCount: PlayerCount;
-  /** Trump suit stays private until a trump card exposes it. */
   readonly trumpSuit: Suit | null;
   readonly trumpRevealed: boolean;
   readonly leaderPlayerIndex: number;
@@ -47,13 +49,12 @@ export interface TrickView {
   readonly currentPlayerIndex: number | null;
 }
 
-/** Starts a trick. The leader is normally the dealer's right for trick one,
- * then the previous trick's winner for later tricks. */
 export function createTrickState(
   playerCount: PlayerCount,
   hands: readonly (readonly Card[])[],
   trumpSuit: Suit,
   leaderPlayerIndex: number,
+  trumpIndicator: TrumpIndicator | null = null,
 ): TrickState {
   if (playerCount !== 4 && playerCount !== 6) {
     throw new RangeError("A 304 game must have 4 or 6 players.");
@@ -62,12 +63,24 @@ export function createTrickState(
     throw new Error("The number of hands must match the player count.");
   }
   const expectedCards = playerCount === 4 ? 6 : 4;
-  if (hands.some((hand) => hand.length !== expectedCards)) {
+  if (trumpIndicator) {
+    if (trumpIndicator.playerIndex < 0 || trumpIndicator.playerIndex >= playerCount) {
+      throw new RangeError("Trump indicator owner is out of range.");
+    }
+    if (trumpIndicator.card.suit !== trumpSuit) {
+      throw new Error("Trump indicator suit must match the selected trump suit.");
+    }
+    if (hands.some((hand, index) =>
+      hand.length !== expectedCards - (index === trumpIndicator.playerIndex ? 1 : 0))) {
+      throw new Error("Hands must exclude the reserved trump indicator card.");
+    }
+    if (hands.some((hand) => hand.some((card) => card.id === trumpIndicator.card.id))) {
+      throw new Error("The reserved trump indicator cannot also be in a player's hand.");
+    }
+  } else if (hands.some((hand) => hand.length !== expectedCards)) {
     throw new Error("Every player must have their complete hand before play starts.");
   }
-  if (!Number.isInteger(leaderPlayerIndex) ||
-      leaderPlayerIndex < 0 ||
-      leaderPlayerIndex >= playerCount) {
+  if (!Number.isInteger(leaderPlayerIndex) || leaderPlayerIndex < 0 || leaderPlayerIndex >= playerCount) {
     throw new RangeError("Leader player index is out of range.");
   }
 
@@ -75,6 +88,7 @@ export function createTrickState(
     playerCount,
     trumpSuit,
     trumpRevealed: false,
+    trumpIndicator,
     leaderPlayerIndex,
     leadSuit: null,
     plays: [],
@@ -83,14 +97,9 @@ export function createTrickState(
   };
 }
 
-/** Creates a safe client view. Never serialize TrickState directly to players. */
-export function getTrickView(
-  state: TrickState,
-  viewerPlayerIndex: number,
-): TrickView {
-  if (!Number.isInteger(viewerPlayerIndex) ||
-      viewerPlayerIndex < 0 ||
-      viewerPlayerIndex >= state.playerCount) {
+/** Never serialize TrickState directly to players. */
+export function getTrickView(state: TrickState, viewerPlayerIndex: number): TrickView {
+  if (!Number.isInteger(viewerPlayerIndex) || viewerPlayerIndex < 0 || viewerPlayerIndex >= state.playerCount) {
     throw new RangeError("Viewer player index is out of range.");
   }
 
@@ -101,13 +110,9 @@ export function getTrickView(
     leaderPlayerIndex: state.leaderPlayerIndex,
     leadSuit: state.leadSuit,
     plays: state.plays.map((play) => {
-      // A trump played face-down is the event that exposes trump, so reveal
-      // that card. Other face-down cards remain hidden from other players.
       const isRevealingTrump = play.card.suit === state.trumpSuit;
-      const hiddenFromViewer = play.faceDown &&
-        !isRevealingTrump &&
+      const hiddenFromViewer = play.faceDown && !isRevealingTrump &&
         play.playerIndex !== viewerPlayerIndex;
-
       return {
         playerIndex: play.playerIndex,
         card: hiddenFromViewer ? null : play.card,
@@ -126,54 +131,71 @@ function currentPlayer(state: TrickState): number {
 }
 
 /**
- * Plays a card for the current player.
- * During closed trump, a player who cannot follow suit may play a card
- * face-down. If that card is trump, the trump suit is revealed. Once revealed,
- * subsequent cards are played face-up.
+ * While trump is closed, the bidder must use the reserved indicator to cut.
+ * If any trump is exposed, an unused indicator is returned to the bidder's hand.
  */
 export function playCard(state: TrickState, playerIndex: number, cardId: Card["id"]): TrickState {
-  if (state.status !== "active") {
-    throw new Error("This trick is already complete.");
-  }
-  if (playerIndex !== currentPlayer(state)) {
-    throw new Error("It is not this player's turn.");
-  }
+  if (state.status !== "active") throw new Error("This trick is already complete.");
+  if (playerIndex !== currentPlayer(state)) throw new Error("It is not this player's turn.");
 
   const hand = state.hands[playerIndex]!;
-  const cardIndex = hand.findIndex((card) => card.id === cardId);
-  if (cardIndex < 0) {
+  const isIndicator = state.trumpIndicator?.playerIndex === playerIndex &&
+    state.trumpIndicator.card.id === cardId;
+  const cardIndex = hand.findIndex((held) => held.id === cardId);
+  if (cardIndex < 0 && !isIndicator) {
     throw new Error("The selected card is not in this player's hand.");
   }
-  const card = hand[cardIndex]!;
 
-  if (state.leadSuit !== null && hand.some((held) => held.suit === state.leadSuit) &&
-      card.suit !== state.leadSuit) {
+  const card = isIndicator ? state.trumpIndicator!.card : hand[cardIndex]!;
+  const canFollowSuit = state.leadSuit !== null && hand.some((held) => held.suit === state.leadSuit);
+  const isOffSuit = state.leadSuit !== null && card.suit !== state.leadSuit;
+
+  if (canFollowSuit && isOffSuit) {
     throw new Error("A player must follow the led suit when possible.");
   }
+  if (isIndicator && (state.trumpRevealed || !isOffSuit || canFollowSuit)) {
+    throw new Error("The trump indicator can only be used as a cut before trump is revealed.");
+  }
+  if (!state.trumpRevealed &&
+      state.trumpIndicator?.playerIndex === playerIndex &&
+      !isIndicator && card.suit === state.trumpSuit) {
+    throw new Error("The winning bidder must use the trump indicator to cut before trump is revealed.");
+  }
 
-  const faceDown = !state.trumpRevealed &&
-    state.leadSuit !== null &&
-    card.suit !== state.leadSuit;
-
-  const trumpRevealed = state.trumpRevealed || card.suit === state.trumpSuit;
+  const faceDown = !state.trumpRevealed && isOffSuit;
+  const revealsTrump = card.suit === state.trumpSuit;
+  const trumpRevealed = state.trumpRevealed || revealsTrump;
   const plays = [...state.plays, { playerIndex, card, faceDown }];
-  const hands = state.hands.map((playerHand, index) =>
-    index === playerIndex
+
+  let hands = state.hands.map((playerHand, index) =>
+    index === playerIndex && !isIndicator
       ? playerHand.filter((_, indexInHand) => indexInHand !== cardIndex)
       : [...playerHand],
   );
+
+  let trumpIndicator = state.trumpIndicator;
+  if (isIndicator) {
+    trumpIndicator = null;
+  } else if (revealsTrump && trumpIndicator) {
+    hands = hands.map((playerHand, index) =>
+      index === trumpIndicator!.playerIndex
+        ? [...playerHand, trumpIndicator!.card]
+        : playerHand,
+    );
+    trumpIndicator = null;
+  }
 
   return {
     ...state,
     leadSuit: state.leadSuit ?? card.suit,
     trumpRevealed,
+    trumpIndicator,
     plays,
     hands,
     status: plays.length === state.playerCount ? "complete" : "active",
   };
 }
 
-/** Resolves a completed trick: highest trump wins; otherwise highest led suit. */
 export function resolveTrick(state: TrickState): TrickResult {
   if (state.status !== "complete" || state.plays.length !== state.playerCount || !state.leadSuit) {
     throw new Error("The trick is not complete.");
@@ -186,9 +208,7 @@ export function resolveTrick(state: TrickState): TrickResult {
 
   let winningPlay = eligiblePlays[0]!;
   for (const play of eligiblePlays.slice(1)) {
-    if (compareSameSuitCards(play.card, winningPlay.card) > 0) {
-      winningPlay = play;
-    }
+    if (compareSameSuitCards(play.card, winningPlay.card) > 0) winningPlay = play;
   }
 
   return {
