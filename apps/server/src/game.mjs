@@ -155,7 +155,7 @@ export function getPlayerGameView(room, playerId) {
     yourPlayerIndex: index,
     currentPlayerIndex,
     teamByPlayer: state.teamByPlayer,
-    players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost })),
+    players: room.players.map(({ id, name, team, ready, isHost }, playerIndex) => ({ id, name, team, ready, isHost, cardCount: state.phase === "playing" ? (state.currentTrick.hands[playerIndex]?.length ?? 0) : state.phase === "complete" ? 0 : (state.initialDeal.hands[playerIndex]?.length ?? 0) })),
     hand,
     bidding: state.bidding,
     winningBid,

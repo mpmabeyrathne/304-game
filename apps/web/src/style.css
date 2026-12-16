@@ -1066,3 +1066,133 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   .trump-reveal-indicator .local-card,
   .trump-reveal-indicator .online-played-face { transform: scale(.66); }
 }
+
+/* Classic top-down Sri Lankan 304 table — screenshot-led redesign */
+.local-game-shell,.online-game.shell{background:#24130f;color:#f7e9c9}
+.local-game-header{background:#1b100d;border-bottom-color:#8c522c66}
+.local-game-content{width:min(1440px,calc(100% - 40px))}
+.local-game-heading{padding:18px 0 12px}
+.local-game-heading h1{font-size:clamp(24px,3vw,34px)}
+.premium-game-scene.players-4{position:relative!important;display:block!important;width:100%!important;min-height:clamp(620px,72vw,790px)!important;padding:0!important;margin:0 auto;overflow:hidden;border:1px solid #b6783e;border-radius:18px;background:radial-gradient(ellipse at center,#8b3e1e 0%,#743016 58%,#4d2114 100%);box-shadow:inset 0 0 100px #210e0a99,0 18px 55px #0008;perspective:none!important;transform:none!important}
+.premium-game-scene.players-4::before{content:"";display:block!important;position:absolute;inset:8% 9%;width:auto!important;height:auto!important;border:1px solid #e0a35b35;border-radius:48%;background:transparent;box-shadow:inset 0 0 0 12px #4c241633,inset 0 0 0 13px #e2ad6230;pointer-events:none}
+.premium-game-scene.players-4>.local-player-strip.players-4{display:contents!important;position:static!important;margin:0!important}
+.premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip{position:absolute!important;z-index:4;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:158px!important;min-height:70px!important;padding:8px 12px!important;border:1px solid #e2b45c!important;border-radius:13px!important;background:linear-gradient(180deg,#8d321e,#501d16)!important;box-shadow:0 5px 12px #16090699,inset 0 1px 0 #ffe3a344!important;transform:none!important;text-align:center}
+.premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip:before,.premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip:after{display:none!important}
+.premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-0"]{left:50%;bottom:14px;top:auto;right:auto;transform:translateX(-50%)!important}
+.premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-1"]{right:12px;top:50%;left:auto;bottom:auto;transform:translateY(-50%)!important}
+.premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-2"]{left:50%;top:12px;right:auto;bottom:auto;transform:translateX(-50%)!important}
+.premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-3"]{left:12px;top:50%;right:auto;bottom:auto;transform:translateY(-50%)!important}
+.premium-game-scene.players-4 .local-player-avatar,.premium-game-scene.players-4 .premium-seated-person{display:none!important}
+.premium-game-scene.players-4 .local-player-chip>span:nth-child(4){display:grid;gap:2px}
+.premium-game-scene.players-4 .local-player-chip strong{color:#fff0ce;font-size:12px}
+.premium-game-scene.players-4 .local-player-chip small{color:#e9c68c;font-size:8px}
+.premium-game-scene.players-4 .local-player-chip em{display:block!important;margin:0;color:#ffe18b;font-size:8px}
+.premium-game-scene.players-4 .local-player-chip .local-card-count{display:none!important}
+.opponent-card-fan{position:relative;display:block;width:72px;height:31px;margin:0 auto}
+.opponent-card-fan i{position:absolute;left:50%;bottom:0;width:19px;height:28px;border:1px solid #f4d17a;border-radius:3px;background:repeating-linear-gradient(45deg,#f2c85e 0 2px,#e9a93d 2px 4px);box-shadow:0 2px 3px #1b0b07aa;transform-origin:50% 100%}
+.opponent-card-fan i:nth-child(1){transform:translateX(-50%) rotate(-28deg)}
+.opponent-card-fan i:nth-child(2){transform:translateX(-50%) rotate(-14deg)}
+.opponent-card-fan i:nth-child(3){transform:translateX(-50%) rotate(0)}
+.opponent-card-fan i:nth-child(4){transform:translateX(-50%) rotate(14deg)}
+.opponent-card-fan i:nth-child(5){transform:translateX(-50%) rotate(28deg)}
+.premium-game-scene.players-4>.local-table{position:absolute!important;z-index:2;left:50%;top:50%;width:min(58%,720px)!important;min-height:340px!important;margin:0!important;padding:14px 18px!important;transform:translate(-50%,-50%)!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important}
+.premium-game-scene.players-4>.local-table .local-table-topline{color:#f5d9a4}
+.premium-game-scene.players-4>.local-table .local-trick-area{min-height:270px!important;padding:0!important;display:block!important}
+.premium-game-scene.players-4>.local-table .local-play-slot{position:absolute;display:grid;justify-items:center;gap:5px}
+.premium-game-scene.players-4>.local-table .slot-0{left:50%;bottom:0;transform:translateX(-50%)}
+.premium-game-scene.players-4>.local-table .slot-1{right:8%;top:50%;transform:translateY(-50%)}
+.premium-game-scene.players-4>.local-table .slot-2{left:50%;top:0;transform:translateX(-50%)}
+.premium-game-scene.players-4>.local-table .slot-3{left:8%;top:50%;transform:translateY(-50%)}
+.premium-game-scene.players-4>.local-table .local-play-slot small{color:#f3d9aa;font-size:9px}
+.premium-game-scene.players-4>.local-table .local-empty-slot{width:54px;height:78px;border-color:#f5dba355}
+.premium-game-scene.players-4>.local-table .local-table-center{color:#ffe0a019}
+.premium-game-scene.players-4>.local-action-panel{position:absolute!important;z-index:5;left:50%;bottom:0;width:min(72%,760px)!important;max-width:none!important;margin:0!important;padding:10px 14px 12px!important;transform:translateX(-50%);border:0!important;border-radius:15px 15px 0 0!important;background:linear-gradient(180deg,#642519ee,#3c1713f5)!important;box-shadow:0 -5px 20px #1c0a07aa!important}
+.premium-game-scene.players-4>.local-table+.local-action-panel{bottom:0;margin:0!important}
+.premium-game-scene.players-4 .local-action-panel h2{margin:2px 0;font-size:14px}
+.premium-game-scene.players-4 .local-action-panel>p{margin:0 0 4px;font-size:9px}
+.premium-game-scene.players-4 .local-hand{display:flex;justify-content:center;flex-wrap:nowrap;gap:0;margin:7px auto 9px;padding:8px 0 4px;overflow:visible}
+.premium-game-scene.players-4 .local-hand .local-card{flex:0 1 68px;width:68px;height:100px;margin-left:-16px;transform:rotate(0deg);transform-origin:50% 110%}
+.premium-game-scene.players-4 .local-hand .local-card:first-child{margin-left:0}
+.premium-game-scene.players-4 .local-hand .local-card:hover{z-index:8;transform:translateY(-9px)}
+.premium-game-scene.players-4 .local-bid-grid{justify-content:center;margin:6px 0}
+.premium-game-scene.players-4 .local-bid-grid button{min-width:43px;padding:7px 8px}
+.premium-game-scene.players-4 .trump-reveal-panel{margin:5px 0;padding:7px 10px;background:#3a1a12bb}
+.premium-game-scene.players-4 .trump-reveal-label{font-size:7px}
+.premium-game-scene.players-4 .trump-reveal-suit strong{font-size:13px}
+.premium-game-scene.players-4 .trump-reveal-indicator .local-card{transform:scale(.58);transform-origin:center}
+.online-game.shell{width:min(1440px,calc(100% - 36px));padding-top:22px}
+.online-game-header{margin-bottom:12px}
+.online-heading-main h1{font-size:clamp(24px,3vw,34px)}
+.online-match-bar{max-width:100%;margin-bottom:12px;padding:8px 14px}
+.online-game-layout{display:flex;flex-direction:column;gap:12px}
+.online-main-column,.online-table{width:100%;min-width:0}
+.online-table{padding:12px;border:0;background:transparent;box-shadow:none}
+.online-table-heading{margin-bottom:6px}
+.premium-online-scene.players-4{position:relative!important;display:block!important;width:100%!important;min-height:clamp(500px,62vw,700px)!important;overflow:hidden;border:1px solid #b6783e;border-radius:18px;background:radial-gradient(ellipse at center,#8b3e1e 0%,#743016 58%,#4d2114 100%);box-shadow:inset 0 0 100px #210e0a99,0 18px 55px #0008}
+.premium-online-scene.players-4:before{content:"";position:absolute;inset:8% 9%;border:1px solid #e0a35b35;border-radius:48%;box-shadow:inset 0 0 0 12px #4c241633,inset 0 0 0 13px #e2ad6230;pointer-events:none}
+.premium-online-scene.players-4>.online-player-strip.players-4{display:contents!important}
+.premium-online-scene.players-4 .online-player{position:absolute!important;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:150px;min-height:70px;padding:7px 10px;border:1px solid #e2b45c;border-radius:12px;background:linear-gradient(180deg,#8d321e,#501d16);box-shadow:0 5px 12px #16090699,inset 0 1px 0 #ffe3a344;text-align:center}
+.premium-online-scene.players-4 .online-player:nth-child(1){left:50%;top:10px;transform:translateX(-50%)}
+.premium-online-scene.players-4 .online-player:nth-child(2){right:10px;top:50%;transform:translateY(-50%)}
+.premium-online-scene.players-4 .online-player:nth-child(3){left:50%;bottom:10px;transform:translateX(-50%)}
+.premium-online-scene.players-4 .online-player:nth-child(4){left:10px;top:50%;transform:translateY(-50%)}
+.premium-online-scene.players-4 .online-player-avatar,.premium-online-scene.players-4 .premium-seated-person,.premium-online-scene.players-4 .online-player-presence{display:none!important}
+.premium-online-scene.players-4 .online-player-details{display:grid;justify-items:center;gap:2px}
+.premium-online-scene.players-4 .online-player-details strong{color:#fff0ce;font-size:12px}
+.premium-online-scene.players-4 .online-player-details small{color:#e9c68c;font-size:8px}
+.premium-online-scene.players-4 .online-turn-tag{position:static;color:#ffe18b;font-size:8px}
+.premium-online-scene.players-4 .online-felt-table{position:absolute;z-index:2;left:50%;top:50%;width:min(58%,720px);min-height:300px;padding:12px 16px;transform:translate(-50%,-50%);border:0;border-radius:10px;background:transparent;box-shadow:none}
+.premium-online-scene.players-4 .online-trick-area{min-height:235px;margin:0;padding:0;border:0;background:transparent}
+.premium-online-scene.players-4 .online-trick-cards{width:100%;min-height:210px;display:block}
+.premium-online-scene.players-4 .online-played-card{position:absolute;display:grid;justify-items:center;gap:4px}
+.premium-online-scene.players-4 .online-played-card.seat-0{left:50%;bottom:0;transform:translateX(-50%)}
+.premium-online-scene.players-4 .online-played-card.seat-1{right:8%;top:50%;transform:translateY(-50%)}
+.premium-online-scene.players-4 .online-played-card.seat-2{left:50%;top:0;transform:translateX(-50%)}
+.premium-online-scene.players-4 .online-played-card.seat-3{left:8%;top:50%;transform:translateY(-50%)}
+.premium-online-scene.players-4 .online-played-card>small{color:#f3d9aa;font-size:9px}
+.online-hand-section{margin-top:12px;padding:12px 14px 18px;border:1px solid #a76a37;border-radius:14px;background:linear-gradient(180deg,#61251a,#351611)}
+.online-hand{justify-content:center;flex-wrap:nowrap;gap:0;padding:10px 0 4px;overflow-x:auto}
+.online-hand .online-card{flex:0 0 74px;margin-left:-16px}
+.online-hand .online-card:first-child{margin-left:0}
+.online-actions{position:static;width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;border-radius:12px}
+.online-actions>*{margin-block:0}
+.online-action-heading{min-width:140px}
+.online-action-heading h2{font-size:16px}
+.online-action-description{max-width:280px}
+.online-round-score{margin:0}
+.online-round-info,.online-history{display:none}
+.online-trick-history{margin-top:12px}
+.online-game .online-match-bar .online-team-symbol{width:30px;height:30px}
+.premium-online-scene.players-4 .opponent-card-fan{order:3;height:25px}
+.premium-online-scene.players-4 .opponent-card-fan i{width:16px;height:23px}
+@media(max-width:760px){
+ .local-game-content{width:calc(100% - 18px)}
+ .premium-game-scene.players-4{min-height:560px!important}
+ .premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip{width:104px!important;min-height:62px!important;padding:5px!important}
+ .premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-1"]{right:4px}
+ .premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-3"]{left:4px}
+ .premium-game-scene.players-4>.local-table{width:62%!important;min-height:250px!important;padding:6px!important}
+ .premium-game-scene.players-4>.local-table .local-trick-area{min-height:200px!important}
+ .premium-game-scene.players-4>.local-action-panel{width:76%!important;padding:7px 8px!important}
+ .premium-game-scene.players-4 .local-hand .local-card{flex-basis:48px;width:48px;height:72px;margin-left:-13px}
+ .premium-online-scene.players-4{min-height:500px!important}
+ .premium-online-scene.players-4 .online-player{width:104px;min-height:60px;padding:5px}
+ .premium-online-scene.players-4 .online-player:nth-child(2){right:4px}
+ .premium-online-scene.players-4 .online-player:nth-child(4){left:4px}
+ .premium-online-scene.players-4 .online-felt-table{width:62%;min-height:240px;padding:5px}
+ .premium-online-scene.players-4 .online-trick-area{min-height:195px}
+ .premium-online-scene.players-4 .online-played-face{width:46px;height:66px;padding:6px}
+ .online-hand .online-card{flex-basis:61px;height:92px;margin-left:-14px}
+ .online-actions{align-items:flex-start}
+}
+@media(max-width:430px){
+ .premium-game-scene.players-4{min-height:500px!important}
+ .premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip{width:84px!important}
+ .premium-game-scene.players-4>.local-table{width:66%!important}
+ .premium-game-scene.players-4>.local-action-panel{width:84%!important}
+ .premium-game-scene.players-4 .local-hand .local-card{flex-basis:40px;width:40px;height:62px;margin-left:-15px;padding:4px}
+ .premium-online-scene.players-4{min-height:450px!important}
+ .premium-online-scene.players-4 .online-player{width:82px}
+ .premium-online-scene.players-4 .online-felt-table{width:66%}
+ .online-hand .online-card{flex-basis:51px;height:80px;margin-left:-13px;padding:5px}
+}
