@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDeck } from "./deck.js";
+import type { CompletedRoundState, PlayingRoundState } from "./round-flow.js";
 import {
   bidInRound,
   chooseRoundTrump,
@@ -61,7 +62,7 @@ describe("complete 304 round flow", () => {
 
     const bidder = bidding.bidding.highestBid!.playerIndex;
     const indicator = bidding.initialDeal.hands[bidder]![0]!;
-    let state = chooseRoundTrump(bidding, bidder, indicator.id);
+    let state: PlayingRoundState | CompletedRoundState = chooseRoundTrump(bidding, bidder, indicator.id);
 
     expect(state.phase).toBe("playing");
     let guard = 0;
