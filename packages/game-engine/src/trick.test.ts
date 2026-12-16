@@ -150,13 +150,15 @@ describe("304 trick play", () => {
   it("rejects an ordinary trump lead by the bidder on the first trick", () => {
     const fullHands = makeHands(4);
     const bidder = 0;
-    const trumpSuit = "spades";
-    const indicator = fullHands[bidder]!.find((card) => card.suit === trumpSuit)!;
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const)
+      .find((suit) => fullHands[bidder]!.filter((card) => card.suit === suit).length >= 2)!;
+    const bidderTrumpCards = fullHands[bidder]!.filter((card) => card.suit === trumpSuit);
+    const indicator = bidderTrumpCards[0]!;
+    const ordinaryTrump = bidderTrumpCards[1]!;
     const hands = fullHands.map((hand, index) =>
       index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand,
     );
     const firstTrick = createTrickState(4, hands, trumpSuit, bidder, { playerIndex: bidder, card: indicator });
-    const ordinaryTrump = hands[bidder]!.find((card) => card.suit === trumpSuit)!;
     expect(() => playCard(firstTrick, bidder, ordinaryTrump.id)).toThrow(/must use the trump indicator/);
   });
 
