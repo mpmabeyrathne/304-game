@@ -64,10 +64,25 @@ describe("304 trick play", () => {
     expect(getTrickView(afterHiddenPlay, 2).trumpSuit).toBeNull();
   });
 
-  it("reveals trump when a trump card is played", () => {
+  it("does not reveal trump when a player leads the trump suit normally", () => {
     const hands = makeHands(4);
     const trump = hands[0]!.find((card) => card.suit === "spades")!;
     const next = playCard(createTrickState(4, hands, "spades", 0), 0, trump.id);
+    expect(next.trumpRevealed).toBe(false);
+  });
+
+  it("reveals trump when a player cuts a different led suit with trump", () => {
+    const hands = makeHands(4);
+    const leadCard = hands[0]!.find((card) => card.suit !== "spades")!;
+    const initial = createTrickState(4, hands, "spades", 0);
+    const afterLead = playCard(initial, 0, leadCard.id);
+    const playerOneHand = afterLead.hands[1]!.filter((card) => card.suit !== leadCard.suit);
+    const adjusted = {
+      ...afterLead,
+      hands: afterLead.hands.map((hand, index) => index === 1 ? playerOneHand : hand),
+    };
+    const trump = playerOneHand.find((card) => card.suit === "spades")!;
+    const next = playCard(adjusted, 1, trump.id);
     expect(next.trumpRevealed).toBe(true);
   });
 
@@ -94,6 +109,34 @@ describe("304 trick play", () => {
     expect(cut.trumpIndicator).toBeNull();
   });
 
+  it("allows the bidder to lead an ordinary trump card from the second trick", () => {
+    const fullHands = makeHands(4);
+    const bidder = 0;
+    const trumpSuit = (["hearts", "diamonds", "clubs", "spades"] as const)
+      .find((suit) => fullHands[bidder]!.filter((card) => card.suit === suit).length >= 2)!;
+    const bidderTrumpCards = fullHands[bidder]!.filter((card) => card.suit === trumpSuit);
+    const indicator = bidderTrumpCards[0]!;
+    const ordinaryTrump = bidderTrumpCards[1]!;
+    const hands = fullHands.map((hand, index) =>
+      index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand,
+    );
+    const secondTrick = createTrickState(
+      4,
+      hands,
+      trumpSuit,
+      bidder,
+      { playerIndex: bidder, card: indicator },
+      false,
+      false,
+    );
+
+    const next = playCard(secondTrick, bidder, ordinaryTrump.id);
+
+    expect(next.trumpRevealed).toBe(false);
+    expect(next.trumpIndicator).toEqual({ playerIndex: bidder, card: indicator });
+    expect(next.hands[bidder]!.some((card) => card.id === indicator.id)).toBe(false);
+  });
+
   it("allows the bidder to lead the reserved indicator when every playable card is trump", () => {
     const fullHands = makeHands(6);
     const bidder = 0;
@@ -116,8 +159,15 @@ describe("304 trick play", () => {
     const indicator = fullHands[bidder]!.find((card) => card.suit === "spades")!;
     const hands = fullHands.map((hand, index) => index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand);
     const initial = createTrickState(4, hands, "spades", 1, { playerIndex: bidder, card: indicator });
-    const trump = hands[1]!.find((card) => card.suit === "spades")!;
-    const next = playCard(initial, 1, trump.id);
+    const leadCard = hands[1]!.find((card) => card.suit !== "spades")!;
+    const afterLead = playCard(initial, 1, leadCard.id);
+    const cutterHand = afterLead.hands[2]!.filter((card) => card.suit !== leadCard.suit);
+    const adjusted = {
+      ...afterLead,
+      hands: afterLead.hands.map((hand, index) => index === 2 ? cutterHand : hand),
+    };
+    const trump = cutterHand.find((card) => card.suit === "spades")!;
+    const next = playCard(adjusted, 2, trump.id);
     expect(next.trumpRevealed).toBe(true);
     expect(next.trumpIndicator).toBeNull();
     expect(next.hands[bidder]!.some((card) => card.id === indicator.id)).toBe(true);

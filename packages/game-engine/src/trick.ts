@@ -16,6 +16,7 @@ export interface TrickState {
   readonly playerCount: PlayerCount;
   readonly trumpSuit: Suit;
   readonly trumpRevealed: boolean;
+  readonly isFirstTrick: boolean;
   readonly trumpIndicator: TrumpIndicator | null;
   readonly leaderPlayerIndex: number;
   readonly leadSuit: Suit | null;
@@ -56,6 +57,7 @@ export function createTrickState(
   leaderPlayerIndex: number,
   trumpIndicator: TrumpIndicator | null = null,
   trumpRevealed = false,
+  isFirstTrick = true,
 ): TrickState {
   if (playerCount !== 4 && playerCount !== 6) {
     throw new RangeError("A 304 game must have 4 or 6 players.");
@@ -101,6 +103,7 @@ export function createTrickState(
     playerCount,
     trumpSuit,
     trumpRevealed,
+    isFirstTrick,
     trumpIndicator,
     leaderPlayerIndex,
     leadSuit: null,
@@ -145,7 +148,8 @@ function currentPlayer(state: TrickState): number {
 
 /**
  * While trump is closed, the bidder must use the reserved indicator to cut.
- * If any trump is exposed, an unused indicator is returned to the bidder's hand.
+ * A trump lead is not a reveal. Trump is revealed only when a trump is used to cut
+ * a different led suit, or when the reserved indicator is played.
  */
 export function playCard(state: TrickState, playerIndex: number, cardId: Card["id"]): TrickState {
   if (state.status !== "active") throw new Error("This trick is already complete.");
@@ -174,7 +178,7 @@ export function playCard(state: TrickState, playerIndex: number, cardId: Card["i
       throw new Error("The trump indicator can only be used when the bidder cannot follow suit or has no non-trump lead.");
     }
   }
-  if (!state.trumpRevealed &&
+  if (state.isFirstTrick && !state.trumpRevealed &&
       state.trumpIndicator?.playerIndex === playerIndex &&
       !isIndicator && card.suit === state.trumpSuit) {
     const forcedTrumpLead = state.leadSuit === null &&
@@ -186,7 +190,11 @@ export function playCard(state: TrickState, playerIndex: number, cardId: Card["i
   }
 
   const faceDown = !state.trumpRevealed && isOffSuit;
-  const revealsTrump = card.suit === state.trumpSuit;
+  const revealsTrump = isIndicator || (
+    card.suit === state.trumpSuit &&
+    state.leadSuit !== null &&
+    state.leadSuit !== state.trumpSuit
+  );
   const trumpRevealed = state.trumpRevealed || revealsTrump;
   const plays = [...state.plays, { playerIndex, card, faceDown }];
 
