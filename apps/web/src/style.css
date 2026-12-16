@@ -724,3 +724,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .premium-game-scene.players-4>.local-player-strip.players-4 .local-player-chip .local-card-count,
 .premium-online-scene.players-4>.online-player-strip.players-4 .online-player-presence{display:none}
 .premium-online-scene.players-4>.online-player-strip.players-4 .online-turn-tag{position:absolute;right:5px;bottom:3px;font-size:6px}
+
+.premium-game-scene.players-4>.local-action-panel{
+  width:min(720px,62%);margin:180px auto 0;padding:20px;
+}
+.premium-game-scene.players-4>.local-table+.local-action-panel{margin-top:-70px}
+@media(max-width:600px){
+  .premium-game-scene.players-4>.local-action-panel{width:calc(100% - 124px);min-width:190px;padding:14px}
+}
