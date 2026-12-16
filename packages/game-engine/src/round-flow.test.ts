@@ -66,18 +66,20 @@ describe("complete 304 round flow", () => {
 
     expect(state.phase).toBe("playing");
     let guard = 0;
-    while (state.phase === "playing" && guard < 24) {
-      const currentPlayer = state.currentTrick.status === "active"
-        ? (state.currentTrick.leaderPlayerIndex + state.currentTrick.plays.length) % playerCount
+    while (guard < 24) {
+      if (state.phase !== "playing") break;
+      const playingState = state;
+      const currentPlayer = playingState.currentTrick.status === "active"
+        ? (playingState.currentTrick.leaderPlayerIndex + playingState.currentTrick.plays.length) % playerCount
         : -1;
-      const hand = state.currentTrick.hands[currentPlayer]!;
-      const leadSuit = state.currentTrick.leadSuit;
+      const hand = playingState.currentTrick.hands[currentPlayer]!;
+      const leadSuit = playingState.currentTrick.leadSuit;
       const followingCard = leadSuit
         ? hand.find((held) => held.suit === leadSuit)
         : undefined;
-      const indicator = state.currentTrick.trumpIndicator;
+      const indicator = playingState.currentTrick.trumpIndicator;
       const indicatorCard =
-        indicator?.playerIndex === currentPlayer && !state.currentTrick.trumpRevealed
+        indicator?.playerIndex === currentPlayer && !playingState.currentTrick.trumpRevealed
           ? indicator.card
           : undefined;
       const cutCard =
@@ -90,11 +92,11 @@ describe("complete 304 round flow", () => {
       const card = followingCard ??
         cutCard ??
         (indicatorCard
-          ? hand.find((held) => held.suit !== state.currentTrick.trumpSuit)
+          ? hand.find((held) => held.suit !== playingState.currentTrick.trumpSuit)
           : undefined) ??
         hand[0];
       if (!card) throw new Error("Current player has no legal card for the test scenario.");
-      state = playInRound(state, currentPlayer, card.id);
+      state = playInRound(playingState, currentPlayer, card.id);
       guard += 1;
     }
 
