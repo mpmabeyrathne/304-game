@@ -78,9 +78,9 @@ describe("304 trick play", () => {
     const hands = fullHands.map((hand, index) =>
       index === bidder ? hand.filter((card) => card.id !== indicator.id) : hand,
     );
-    const initial = createTrickState(4, hands, "spades", 1, { playerIndex: bidder, card: indicator });
-    const lead = hands[1]![0]!;
-    const afterLead = playCard(initial, 1, lead.id);
+    const initial = createTrickState(4, hands, "spades", 3, { playerIndex: bidder, card: indicator });
+    const lead = hands[3]![0]!;
+    const afterLead = playCard(initial, 3, lead.id);
     const bidderCannotFollow = afterLead.hands[bidder]!.filter((card) => card.suit !== afterLead.leadSuit);
     const adjusted = { ...afterLead, hands: afterLead.hands.map((hand, index) => index === bidder ? bidderCannotFollow : hand) };
     const otherTrump = bidderCannotFollow.find((card) => card.suit === "spades");
