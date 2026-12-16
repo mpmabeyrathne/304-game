@@ -15,7 +15,7 @@ export type GameView = {
   trumpSuit: string | null;
   reservedTrumpCard: Card | null;
   trick: { leaderPlayerIndex: number; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] } | null;
-  completedTricks: { winnerPlayerIndex: number }[];
+  completedTricks: { winnerPlayerIndex: number; leadSuit: string | null; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] }[];
   score: { teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" } | null;
   matchScore: Record<0 | 1, number>;
   roundHistory: { roundNumber: number; teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" }[];
@@ -147,6 +147,16 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
               </div>
             </div>
 
+            {game.completedTricks.length > 0 && <section className="online-trick-history">
+              <div className="online-history-heading"><span className="online-section-eyebrow">TRICK HISTORY</span><h3>Completed tricks</h3></div>
+              {game.completedTricks.map((completed, index) => <div className="online-history-trick" key={index}>
+                <strong>Trick {index + 1} · Won by {game.players[completed.winnerPlayerIndex]?.name ?? `Player ${completed.winnerPlayerIndex + 1}`}</strong>
+                <div className="online-history-cards">{completed.plays.map((play) => <span key={play.playerIndex}>
+                  <small>{game.players[play.playerIndex]?.name ?? `Player ${play.playerIndex + 1}`}</small>
+                  {play.card ? <b className={play.card.suit === "hearts" || play.card.suit === "diamonds" ? "is-red" : ""}>{play.card.rank}{suitSymbols[play.card.suit] ?? "?"}</b> : <b className="is-hidden">Face-down</b>}
+                </span>)}</div>
+              </div>)}
+            </section>}
             <div className="online-hand-section">
               <div className="online-hand-heading"><div><span className="online-section-eyebrow">YOUR HAND</span><h2>Your cards <span>{game.hand.length + (game.reservedTrumpCard ? 1 : 0)}</span></h2></div><span>{myTurn ? "Your move" : "Cards hidden from other players"}</span></div>
               <div className="online-hand">
