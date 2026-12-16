@@ -20,12 +20,12 @@ export type GameView = {
   matchScore: Record<0 | 1, number>;
   roundHistory: { roundNumber: number; teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" }[];
 };
-type Props = { roomCode: string; playerId: string; game: GameView | null; isHost: boolean; onExit: () => void; onGameUpdate: (game: GameView) => void };
+type Props = { roomCode: string; playerId: string; sessionToken: string; game: GameView | null; isHost: boolean; onExit: () => void; onGameUpdate: (game: GameView) => void };
 
 const suitSymbols: Record<string, string> = { hearts: "♥", diamonds: "♦", clubs: "♣", spades: "♠" };
 const suitNames: Record<string, string> = { hearts: "Hearts", diamonds: "Diamonds", clubs: "Clubs", spades: "Spades" };
 
-export default function OnlineGame({ roomCode, playerId, game, isHost, onExit, onGameUpdate }: Props) {
+export default function OnlineGame({ roomCode, playerId, sessionToken, game, isHost, onExit, onGameUpdate }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function act(action: string, payload: Record<string, unknown> = {}) {
@@ -34,7 +34,7 @@ export default function OnlineGame({ roomCode, playerId, game, isHost, onExit, o
       const response = await fetch(`/api/rooms/${roomCode}/game/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ playerId, ...payload }),
+        body: JSON.stringify({ playerId, sessionToken, ...payload }),
       });
       const result = await response.json() as { game?: GameView; error?: string };
       if (!response.ok) throw new Error(result.error || "Unable to update the game.");

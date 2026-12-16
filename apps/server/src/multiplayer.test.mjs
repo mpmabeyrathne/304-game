@@ -44,13 +44,17 @@ async function withRoomServer(playerCount, run) {
     }
     assert.equal(healthy, true, "room server should start");
 
+    const sessions = new Map();
     async function request(path, body) {
-      const response = await fetch(`${baseUrl}${path}`, {
-        method: body === undefined ? "GET" : "POST",
-        headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+      const payload = body?.playerId && sessions.has(body.playerId) && !body.sessionToken ? { ...body, sessionToken: sessions.get(body.playerId) } : body;
+      let requestPath = path;
+      if (body === undefined && path.includes("/state?playerId=")) {
+        const playerId = new URL(path, baseUrl).searchParams.get("playerId");
+        requestPath = `${path}&sessionToken=${sessions.get(playerId)}`;
+      }
+      const response = await fetch(`${baseUrl}${requestPath}`, { method: body === undefined ? "GET" : "POST", headers: body === undefined ? undefined : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(payload) });
       const data = await response.json();
+      if (data.playerId && data.sessionToken) sessions.set(data.playerId, data.sessionToken);
       return { status: response.status, data };
     }
 

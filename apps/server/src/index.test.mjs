@@ -54,13 +54,13 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
   startServer();
   await waitForServer();
 
+  const sessions = new Map();
   async function post(path, body) {
-    const response = await fetch(`${baseUrl}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return { response, data: await response.json() };
+    const payload = body.playerId && sessions.has(body.playerId) && !body.sessionToken ? { ...body, sessionToken: sessions.get(body.playerId) } : body;
+    const response = await fetch(`${baseUrl}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await response.json();
+    if (data.playerId && data.sessionToken) sessions.set(data.playerId, data.sessionToken);
+    return { response, data };
   }
 
   const created = await post("/rooms", { name: "Host", playerCount: 4 });
@@ -82,7 +82,8 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
   assert.equal(started.response.status, 200);
   assert.equal(started.data.game.phase, "bidding");
 
-  const privateState = await fetch(`${baseUrl}/rooms/${roomCode}/state?playerId=${players[0].playerId}`);
+  const privateState = await fetch(`${baseUrl}/rooms/${roomCode}/state?playerId=${players[0].playerId}&sessionToken=${sessions.get(players[0].playerId)}`);
+  assert.equal(privateState.status, 200);
   const view = (await privateState.json()).game;
   assert.equal(view.hand.length, 3);
   assert.equal("hands" in view, false);
@@ -103,7 +104,7 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
   assert.equal(reconnect.data.game.hand.length, 3);
 
   const invalidReconnect = await post(`/rooms/${roomCode}/reconnect`, { playerId: "unknown-player" });
-  assert.equal(invalidReconnect.response.status, 404);
+  assert.equal(invalidReconnect.response.status, 403);
 
   await stopServer();
   startServer();
