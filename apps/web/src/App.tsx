@@ -32,8 +32,9 @@ function App() {
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) session = JSON.parse(raw) as SavedSession;
     } catch { localStorage.removeItem(SESSION_KEY); }
-    if (!session?.roomCode || !session.playerId) return;
-    void request<{ room: Room; playerId: string; game: GameView | null }>(`/rooms/${session.roomCode}/reconnect`, { playerId: session.playerId })
+    const savedSession = session;
+    if (!savedSession?.roomCode || !savedSession.playerId) return;
+    void request<{ room: Room; playerId: string; game: GameView | null }>(`/rooms/${savedSession.roomCode}/reconnect`, { playerId: savedSession.playerId })
       .then((result) => {
         setPlayerName(savedSession.playerName || "");
         setRoom(result.room);
