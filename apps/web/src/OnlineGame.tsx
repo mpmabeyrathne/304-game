@@ -47,7 +47,7 @@ export default function OnlineGame({ roomCode, playerId, game, isHost, onExit, o
   if (!game) return <section className="online-game shell"><p>Loading game state…</p></section>;
   const myTurn = game.currentPlayerIndex === game.yourPlayerIndex;
   const bids = [...Array.from({ length: 11 }, (_, index) => 200 + index * 10), 304]
-    .filter((amount) => !game.winningBid || amount >= game.winningBid.amount + 10 || amount === 304);
+    .filter((amount) => !game.winningBid || amount >= game.winningBid.amount + 10);
 
   return <section className="online-game shell">
     <div className="online-game-header">
