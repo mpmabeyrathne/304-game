@@ -97,10 +97,11 @@ describe("304 trick play", () => {
   it("allows the bidder to lead the reserved indicator when every playable card is trump", () => {
     const fullHands = makeHands(6);
     const bidder = 0;
-    const trumpSuit = fullHands[bidder]![0]!.suit;
-    const indicator = fullHands[bidder]!.find((card) => card.suit === trumpSuit)!;
+    const trumpSuit = "hearts";
+    const trumpCards = createDeck().filter((card) => card.suit === trumpSuit);
+    const indicator = trumpCards[0]!;
     const hands = fullHands.map((hand, index) => index === bidder
-      ? hand.filter((card) => card.id !== indicator.id && card.suit === trumpSuit)
+      ? trumpCards.slice(1, 4)
       : hand);
     const initial = createTrickState(6, hands, trumpSuit, bidder, { playerIndex: bidder, card: indicator });
     const next = playCard(initial, bidder, indicator.id);
