@@ -52,7 +52,7 @@ export default function OnlineGame({ roomCode, playerId, game, isHost, onExit, o
   return <section className="online-game shell">
     <div className="online-game-header">
       <div><div className="eyebrow">LIVE MATCH · ROOM {roomCode}</div><h1>Round {game.roundNumber}</h1><p>You're Player {game.yourPlayerIndex + 1} · Team {game.players[game.yourPlayerIndex]?.team === 0 ? "A" : "B"}</p></div>
-      <button className="text-button" onClick={onExit}>Leave table</button>
+      <button className="text-button" disabled={game.phase !== "complete" && game.phase !== "redeal"} onClick={onExit}>{game.phase === "complete" || game.phase === "redeal" ? "Leave table" : "Finish round to leave"}</button>
     </div>
     <div className="online-game-layout">
       <div className="online-table">
