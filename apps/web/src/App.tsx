@@ -5,7 +5,9 @@ type Screen = "home" | "create" | "join" | "lobby" | "game" | "local";
 type Player = { id: string; name: string; team: 0 | 1; ready: boolean; isHost: boolean };
 type Room = { code: string; playerCount: 4 | 6; hostPlayerId: string; players: Player[] };
 type RoomResponse = { room: Room; playerId: string };
-const API = "/api";\nconst SESSION_KEY = "sri-lankan-304-session";\ntype SavedSession = { roomCode: string; playerId: string; playerName: string };
+const API = "/api";
+const SESSION_KEY = "sri-lankan-304-session";
+type SavedSession = { roomCode: string; playerId: string; playerName: string };
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${API}${path}`, { method: body === undefined ? "GET" : "POST", headers: body === undefined ? undefined : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await response.json() as T & { error?: string };
