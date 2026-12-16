@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 type Card = { id: string; suit: string; rank: string };
-type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean };
+type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean; isOnline?: boolean };
 export type GameView = {
   phase: "bidding" | "trump-selection" | "playing" | "complete" | "redeal";
   roundNumber: number;
@@ -63,7 +63,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
         <div className="online-player-strip">
           {game.players.map((player, index) => <div className={index === game.currentPlayerIndex ? "online-player active-turn" : "online-player"} key={player.id}>
             <strong>{player.name}{index === game.yourPlayerIndex ? " (You)" : ""}</strong>
-            <span>Team {player.team === 0 ? "A" : "B"}{player.isHost ? " · Host" : ""}</span>
+            <span>Team {player.team === 0 ? "A" : "B"}{player.isHost ? " · Host" : ""} · {player.isOnline ? "Online" : "Offline"}</span>
             {index === game.currentPlayerIndex && <small>YOUR TURN</small>}
           </div>)}
         </div>
