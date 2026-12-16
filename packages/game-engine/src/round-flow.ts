@@ -110,13 +110,13 @@ export function bidInRound(state: BiddingRoundState, amount: number): BiddingRou
 }
 
 /** Passes the current player's bid turn and advances to trump selection or redeal. */
-export function passInRound(state: BiddingRoundState): TrumpSelectionRoundState | RedealRoundState {
+export function passInRound(state: BiddingRoundState): BiddingRoundState | TrumpSelectionRoundState | RedealRoundState {
   const bidding = passBid(state.bidding);
   const base = { ...state, bidding };
   if (bidding.status === "redeal") return { ...base, phase: "redeal" };
   if (bidding.status === "complete") return { ...base, phase: "trump-selection" };
   // Passing cannot complete an auction unless the final pass has occurred.
-  return { ...base, phase: "bidding" } as BiddingRoundState;
+  return { ...base, phase: "bidding" };
 }
 
 /** The winning bidder chooses a card, completes the deal, and starts trick one. */
