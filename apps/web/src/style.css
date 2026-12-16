@@ -1083,7 +1083,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-2"]{left:50%;top:12px;right:auto;bottom:auto;transform:translateX(-50%)!important}
 .premium-game-scene.players-4>.local-player-strip.players-4 [data-seat="seat-3"]{left:12px;top:50%;right:auto;bottom:auto;transform:translateY(-50%)!important}
 .premium-game-scene.players-4 .local-player-avatar,.premium-game-scene.players-4 .premium-seated-person{display:none!important}
-.premium-game-scene.players-4 .local-player-chip>span:nth-child(3){display:grid;gap:2px}
+.premium-game-scene.players-4 .local-player-chip>span:nth-child(4){display:grid;gap:2px}
 .premium-game-scene.players-4 .local-player-chip strong{color:#fff0ce;font-size:12px}
 .premium-game-scene.players-4 .local-player-chip small{color:#e9c68c;font-size:8px}
 .premium-game-scene.players-4 .local-player-chip em{display:block!important;margin:0;color:#ffe18b;font-size:8px}
