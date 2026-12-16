@@ -309,10 +309,28 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
 const cleanupTimer = setInterval(() => {
   const now = Date.now();
   for (const room of [...rooms.values()]) {
-    const active = room.gameState && !["complete", "redeal"].includes(room.gameState.phase);
-    const ttl = active ? ROOM_ACTIVE_TTL_MS : ROOM_IDLE_TTL_MS;
-    if (clients.get(room.code)?.size) continue;
-    if (now - (room.updatedAt || 0) >= ttl) destroyRoom(room, "expired");
+    const activeRound = room.gameState && !["complete", "redeal"].includes(room.gameState.phase);
+    // Preserve seats during a live hand; reclaim disconnected seats once the hand ends.
+    if (!activeRound) {
+      for (const player of [...room.players]) {
+        const disconnectedAt = player.disconnectedAt || player.lastSeenAt || room.updatedAt || 0;
+        if (!isPlayerConnected(room.code, player.id) && now - disconnectedAt >= PLAYER_DISCONNECT_GRACE_MS) {
+          removePlayer(room, player.id);
+          if (!rooms.has(room.code)) break;
+        }
+      }
+    }
+    if (!rooms.has(room.code)) continue;
+    const connected = room.players.filter((player) => isPlayerConnected(room.code, player.id));
+    const host = room.players.find((player) => player.id === room.hostPlayerId);
+    if (host && !isPlayerConnected(room.code, host.id) && connected.length > 0 && !activeRound) {
+      const replacement = connected[0];
+      for (const player of room.players) player.isHost = player.id === replacement.id;
+      room.hostPlayerId = replacement.id;
+      publish(room);
+    }
+    const ttl = activeRound ? ROOM_ACTIVE_TTL_MS : ROOM_IDLE_TTL_MS;
+    if (connected.length === 0 && now - (room.updatedAt || 0) >= ttl) destroyRoom(room, "expired");
   }
 }, Math.max(100, ROOM_CLEANUP_INTERVAL_MS));
 cleanupTimer.unref();

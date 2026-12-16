@@ -56,7 +56,8 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
 
   const sessions = new Map();
   async function post(path, body) {
-    const payload = body.playerId && sessions.has(body.playerId) && !body.sessionToken ? { ...body, sessionToken: sessions.get(body.playerId) } : body;
+    const withSession = body.playerId && sessions.has(body.playerId) && !body.sessionToken ? { ...body, sessionToken: sessions.get(body.playerId) } : body;
+    const payload = path.includes("/game/") ? { ...withSession, actionId: withSession.actionId || `test-action-${Math.random().toString(36).slice(2, 14)}` } : withSession;
     const response = await fetch(`${baseUrl}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json();
     if (data.playerId && data.sessionToken) sessions.set(data.playerId, data.sessionToken);

@@ -46,7 +46,8 @@ async function withRoomServer(playerCount, run) {
 
     const sessions = new Map();
     async function request(path, body) {
-      const payload = body?.playerId && sessions.has(body.playerId) && !body.sessionToken ? { ...body, sessionToken: sessions.get(body.playerId) } : body;
+      const withSession = body?.playerId && sessions.has(body.playerId) && !body.sessionToken ? { ...body, sessionToken: sessions.get(body.playerId) } : body;
+      const payload = path.includes("/game/") ? { ...withSession, actionId: withSession.actionId || `test-action-${Math.random().toString(36).slice(2, 14)}` } : withSession;
       let requestPath = path;
       if (body === undefined && path.includes("/state?playerId=")) {
         const playerId = new URL(path, baseUrl).searchParams.get("playerId");
