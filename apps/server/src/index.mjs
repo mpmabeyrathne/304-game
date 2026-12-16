@@ -38,8 +38,23 @@ function sendJson(response, status, value) {
 }
 async function readBody(request) {
   let raw = "";
-  for await (const chunk of request) { raw += chunk; if (raw.length > 10000) throw new Error("Request body is too large."); }
-  return raw ? JSON.parse(raw) : {};
+  for await (const chunk of request) {
+    raw += chunk;
+    if (Buffer.byteLength(raw, "utf8") > 10000) {
+      throw Object.assign(new Error("Request body is too large."), { status: 413 });
+    }
+  }
+  if (!raw) return {};
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    throw Object.assign(new Error("Request body must contain valid JSON."), { status: 400 });
+  }
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    throw Object.assign(new Error("Request body must be a JSON object."), { status: 400 });
+  }
+  return body;
 }
 function cleanName(value) { return typeof value === "string" ? value.trim().replace(/[<>\u0000-\u001f]/g, "").slice(0, 18) : ""; }
 function findRoom(code) {
@@ -48,6 +63,9 @@ function findRoom(code) {
   return room;
 }
 function findPlayer(room, id) {
+  if (typeof id !== "string" || !id.trim()) {
+    throw Object.assign(new Error("A valid player ID is required."), { status: 400 });
+  }
   const player = room.players.find((entry) => entry.id === id);
   if (!player) throw Object.assign(new Error("Player is no longer in this room. Please rejoin."), { status: 404 });
   return player;
@@ -68,7 +86,7 @@ function removePlayer(room, playerId) {
   publish(room);
 }
 const server = createServer(async (request, response) => {
-  const url = new URL(request.url || "/", `http://${request.headers.host || "localhost"}`);
+  const url = new URL(request.url || "/", "http://localhost");
   const path = url.pathname.replace(/\/$/, "") || "/";
   if (request.method === "GET" && path === "/api/health") return sendJson(response, 200, { status: "ok", rooms: rooms.size });
   const eventsMatch = path.match(/^\/api\/rooms\/([A-Z0-9]{6})\/events$/i);
@@ -164,7 +182,13 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     }
     return sendJson(response, 404, { error: "Endpoint not found." });
   } catch (error) {
-    return sendJson(response, error.status || (error instanceof SyntaxError ? 400 : 500), { error: error.message || "Internal server error." });
+    const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500
+      ? error.status
+      : 500;
+    if (status === 500) console.error("Unhandled room API error:", error);
+    return sendJson(response, status, {
+      error: status === 500 ? "Internal server error." : error.message,
+    });
   }
 });
 setInterval(() => { const expiry = Date.now() - 2 * 60 * 60 * 1000; for (const room of rooms.values()) if (room.updatedAt < expiry) removePlayer(room, room.hostPlayerId); }, 10 * 60 * 1000).unref();
