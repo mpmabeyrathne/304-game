@@ -86,9 +86,7 @@ data: ${JSON.stringify(getPlayerGameView(room, playerId))}
     if (!clients.has(room.code)) clients.set(room.code, new Set());
     const client = { response, playerId };
     clients.get(room.code).add(client);
-    const heartbeat = setInterval(() => response.write(": keep-alive
-
-"), 20000);
+    const heartbeat = setInterval(() => response.write(": keep-alive\n\n"), 20000);
     request.on("close", () => { clearInterval(heartbeat); const listeners = clients.get(room.code); listeners?.delete(client); if (listeners?.size === 0) clients.delete(room.code); });
     return;
   }
