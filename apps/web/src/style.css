@@ -700,3 +700,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(prefers-reduced-motion:reduce){
   .premium-game-scene.players-4,.premium-online-scene.players-4{transform:none}
 }
+
+
+/* Small illustrated seated player silhouettes, placed inside each chair */
+.premium-seated-person{position:relative;display:block;flex:0 0 34px;width:34px;height:48px;margin-left:auto;filter:drop-shadow(0 3px 2px #0008)}
+.premium-seated-person .person-head{position:absolute;z-index:2;top:1px;left:11px;width:14px;height:14px;border:1px solid #f2d59b;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffe8bd,#b77b4c 72%)}
+.premium-seated-person .person-body{position:absolute;z-index:1;left:6px;top:15px;width:24px;height:24px;border:1px solid #d5b36e;border-radius:11px 11px 5px 5px;background:linear-gradient(135deg,#d7b66f,#79512d 65%,#35271b)}
+.premium-seated-person .person-arm{position:absolute;z-index:2;left:1px;top:19px;width:32px;height:8px;border:2px solid #d6b878;border-radius:8px;background:#8a6037;transform:rotate(8deg)}
+.premium-seated-person .person-leg{position:absolute;left:7px;bottom:0;width:24px;height:9px;border-radius:4px 4px 7px 7px;background:#49301e;border-bottom:2px solid #c39b5d}
+.premium-seated-person.team-b .person-head{background:radial-gradient(circle at 35% 25%,#fff1dc,#9d7157 72%);border-color:#d4e6d9}
+.premium-seated-person.team-b .person-body{border-color:#a8c9be;background:linear-gradient(135deg,#a9c9be,#3f7169 65%,#1d3d38)}
+.premium-seated-person.team-b .person-arm{border-color:#b7d5c9;background:#47746a}
+.premium-online-scene.players-4 .premium-seated-person{margin-left:auto}
+@media(max-width:600px){
+  .premium-seated-person{flex-basis:23px;width:23px;height:36px}
+  .premium-seated-person .person-head{left:7px;width:11px;height:11px}
+  .premium-seated-person .person-body{left:3px;top:12px;width:18px;height:18px}
+  .premium-seated-person .person-arm{left:0;top:16px;width:23px;height:6px}
+  .premium-seated-person .person-leg{left:4px;width:17px;height:7px}
+}

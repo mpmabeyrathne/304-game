@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { PremiumCardFace, PlayerAvatar } from "./PremiumVisuals";
+import { PremiumCardFace, PlayerAvatar, SeatedPlayerFigure } from "./PremiumVisuals";
 import {
   bidInRound,
   chooseRoundTrump,
@@ -117,7 +117,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
         const isBidder = index === bidder;
         const count = active ? active.hands[index]?.length ?? 0 : state.initialDeal.hands[index]?.length ?? 0;
         return <div className={`local-player-chip ${isTurn ? "turn" : ""} ${teams[index] === 0 ? "team-a" : "team-b"}`} data-seat={`seat-${index}`} key={index}>
-          <span className="local-player-avatar"><PlayerAvatar name={playerName(index)} team={teams[index]} /></span>
+          <span className="local-player-avatar"><PlayerAvatar name={playerName(index)} team={teams[index]} /></span><SeatedPlayerFigure team={teams[index]} />
           <span><strong>{playerName(index)}</strong><small>Team {teams[index] === 0 ? "A" : "B"}{isBidder ? " · Bidder" : ""}</small></span>
           {isTurn && <em>{biddingPlayer !== null ? "Bidding" : "Playing"}</em>}
           <small className="local-card-count">{count} cards</small>

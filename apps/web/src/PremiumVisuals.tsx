@@ -80,3 +80,15 @@ export function PlayerAvatar({ name, team, host = false }: { name: string; team:
     </span>
   );
 }
+
+
+export function SeatedPlayerFigure({ team }: { team: 0 | 1 }) {
+  return (
+    <span className={`premium-seated-person team-${team === 0 ? "a" : "b"}`} aria-hidden="true">
+      <i className="person-head" />
+      <b className="person-body" />
+      <em className="person-arm" />
+      <small className="person-leg" />
+    </span>
+  );
+}
