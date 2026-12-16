@@ -207,7 +207,7 @@ export default function LocalGame({ onExit }: { onExit: () => void }) {
     if (!state || state.phase !== "complete") return null;
     const score = state.score;
     const winningTeam = score.teamPoints[0] === score.teamPoints[1] ? null : score.teamPoints[0] > score.teamPoints[1] ? 0 : 1;
-    return <>{{state.completedTricks.length > 0 && <section className="local-action-panel local-trick-history">
+    return <>{state.completedTricks.length > 0 && <section className="local-action-panel local-trick-history">
         <div className="local-eyebrow">TRICK HISTORY</div><h2>Completed tricks</h2>
         {state.completedTricks.map((completed, index) => <div className="local-history-trick" key={index}>
           <strong>Trick {index + 1} · Won by {playerName(completed.winnerPlayerIndex)}</strong>
