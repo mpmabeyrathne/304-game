@@ -63,7 +63,6 @@ export function createTrickState(
   if (hands.length !== playerCount) {
     throw new Error("The number of hands must match the player count.");
   }
-  const expectedCards = playerCount === 4 ? 6 : 4;
   if (trumpIndicator) {
     if (trumpIndicator.playerIndex < 0 || trumpIndicator.playerIndex >= playerCount) {
       throw new RangeError("Trump indicator owner is out of range.");
@@ -71,9 +70,19 @@ export function createTrickState(
     if (trumpIndicator.card.suit !== trumpSuit) {
       throw new Error("Trump indicator suit must match the selected trump suit.");
     }
-    if (hands.some((hand, index) =>
-      hand.length !== expectedCards - (index === trumpIndicator.playerIndex ? 1 : 0))) {
-      throw new Error("Hands must exclude the reserved trump indicator card.");
+    if (trumpRevealed) {
+      throw new Error("A reserved trump indicator cannot remain after trump is revealed.");
+    }
+    const ordinaryHandSizes = hands
+      .filter((_, index) => index !== trumpIndicator.playerIndex)
+      .map((hand) => hand.length);
+    const commonHandSize = ordinaryHandSizes[0];
+    if (
+      commonHandSize === undefined ||
+      ordinaryHandSizes.some((size) => size !== commonHandSize) ||
+      hands[trumpIndicator.playerIndex]!.length !== commonHandSize - 1
+    ) {
+      throw new Error("The indicator owner must have exactly one fewer playable card than the other players.");
     }
     if (hands.some((hand) => hand.some((card) => card.id === trumpIndicator.card.id))) {
       throw new Error("The reserved trump indicator cannot also be in a player's hand.");
