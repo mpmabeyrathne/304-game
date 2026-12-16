@@ -1,9 +1,10 @@
 import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
 import { applyRoomGameAction, getPlayerGameView, startRoomGame } from "./game.mjs";
+import { deleteRoom, loadRooms, saveRoom } from "./storage.mjs";
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || "127.0.0.1";
-const rooms = new Map();
+const rooms = new Map(loadRooms().map((room) => [room.code, room]));
 const clients = new Map();
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function createCode() {
@@ -15,6 +16,8 @@ function publicRoom(room) {
   return { code: room.code, playerCount: room.playerCount, hostPlayerId: room.hostPlayerId, players: room.players.map(({ id, name, team, ready, isHost }) => ({ id, name, team, ready, isHost })) };
 }
 function publish(room) {
+  room.updatedAt = Date.now();
+  saveRoom(room);
   const roomPayload = `event: room
 data: ${JSON.stringify(publicRoom(room))}
 
@@ -28,7 +31,6 @@ data: ${JSON.stringify(getPlayerGameView(room, client.playerId))}
 `);
     }
   }
-  room.updatedAt = Date.now();
 }
 function sendJson(response, status, value) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -54,6 +56,7 @@ function removePlayer(room, playerId) {
   room.players = room.players.filter((player) => player.id !== playerId);
   if (!room.players.length) {
     rooms.delete(room.code);
+    deleteRoom(room.code);
     for (const client of clients.get(room.code) ?? []) client.response.end();
     clients.delete(room.code);
     return;

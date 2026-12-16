@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -14,27 +17,42 @@ test("room server source has valid Node.js syntax", () => {
 test("HTTP room flow starts a game and returns player-private state", async (t) => {
   const port = 40000 + (process.pid % 20000);
   const baseUrl = `http://127.0.0.1:${port}/api`;
-  const child = spawn(process.execPath, [serverFile], {
-    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1" },
-    stdio: "ignore",
-  });
-  t.after(async () => {
+  const databaseDirectory = mkdtempSync(join(tmpdir(), "304-game-test-"));
+  const databasePath = join(databaseDirectory, "rooms.sqlite");
+  let child;
+
+  function startServer() {
+    child = spawn(process.execPath, [serverFile], {
+      env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", DB_PATH: databasePath },
+      stdio: "ignore",
+    });
+  }
+
+  async function waitForServer() {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      try {
+        const response = await fetch(`${baseUrl}/health`);
+        if (response.ok) return;
+      } catch { /* Wait for the child process to listen. */ }
+      await delay(100);
+    }
+    assert.fail("room server should start");
+  }
+
+  async function stopServer() {
+    if (!child || child.exitCode !== null) return;
+    const exited = new Promise((resolve) => child.once("exit", resolve));
     child.kill();
-    await Promise.race([
-      new Promise((resolve) => child.once("exit", resolve)),
-      delay(1000),
-    ]);
+    await Promise.race([exited, delay(1000)]);
+  }
+
+  t.after(async () => {
+    await stopServer();
+    rmSync(databaseDirectory, { recursive: true, force: true });
   });
 
-  let healthy = false;
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    try {
-      const response = await fetch(`${baseUrl}/health`);
-      if (response.ok) { healthy = true; break; }
-    } catch { /* Wait for the child process to listen. */ }
-    await delay(100);
-  }
-  assert.equal(healthy, true, "room server should start");
+  startServer();
+  await waitForServer();
 
   async function post(path, body) {
     const response = await fetch(`${baseUrl}${path}`, {
@@ -86,4 +104,15 @@ test("HTTP room flow starts a game and returns player-private state", async (t) 
 
   const invalidReconnect = await post(`/rooms/${roomCode}/reconnect`, { playerId: "unknown-player" });
   assert.equal(invalidReconnect.response.status, 404);
+
+  await stopServer();
+  startServer();
+  await waitForServer();
+
+  const restored = await post(`/rooms/${roomCode}/reconnect`, { playerId: players[0].playerId });
+  assert.equal(restored.response.status, 200);
+  assert.equal(restored.data.room.players.length, 4);
+  assert.equal(restored.data.game.phase, "bidding");
+  assert.equal(restored.data.game.hand.length, 3);
+  assert.equal(restored.data.game.winningBid.amount, 200);
 });
