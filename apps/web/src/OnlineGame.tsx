@@ -14,7 +14,7 @@ export type GameView = {
   winningBid: { playerIndex: number; amount: number } | null;
   trumpSuit: string | null;
   reservedTrumpCard: Card | null;
-  trick: { leaderPlayerIndex: number; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] } | null;
+  trick: { leaderPlayerIndex: number; leadSuit: string | null; trumpRevealed: boolean; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] } | null;
   completedTricks: { winnerPlayerIndex: number; leadSuit: string | null; plays: { playerIndex: number; card: Card | null; faceDown: boolean }[] }[];
   score: { teamPoints: Record<0 | 1, number>; bidderTeam: 0 | 1; bidAmount: number; contractStatus: "success" | "failed" } | null;
   matchScore: Record<0 | 1, number>;
@@ -100,6 +100,16 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
   const recentTrick = showRecentTrick ? game.completedTricks[game.completedTricks.length - 1] ?? null : null;
   const visiblePlays = recentTrick?.plays ?? game.trick?.plays ?? [];
   const isRoundOver = game.phase === "complete" || game.phase === "redeal";
+  const mustUseIndicatorToCut = Boolean(
+    game.phase === "playing" &&
+    myTurn &&
+    game.winningBid?.playerIndex === game.yourPlayerIndex &&
+    game.reservedTrumpCard &&
+    game.trick?.leadSuit &&
+    !game.trick.trumpRevealed &&
+    game.trick.leadSuit !== game.reservedTrumpCard.suit &&
+    !game.hand.some((card) => card.suit === game.trick?.leadSuit)
+  );
 
   return (
     <section className="online-game shell">
@@ -185,12 +195,12 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
             <div className="online-hand-section">
               <div className="online-hand-heading"><div><span className="online-section-eyebrow">YOUR HAND</span><h2>Your cards <span>{game.hand.length + (game.reservedTrumpCard ? 1 : 0)}</span></h2></div><span>{myTurn ? "Your move" : "Cards hidden from other players"}</span></div>
               <div className="online-hand">
-                {game.hand.map((card) => <CardTile key={card.id} card={card} disabled={busy || showRecentTrick || !myTurn || (game.phase !== "playing" && game.phase !== "trump-selection")} onClick={() => void act(game.phase === "trump-selection" ? "trump" : "play", { cardId: card.id })} />)}
+                {game.hand.map((card) => <CardTile key={card.id} card={card} disabled={busy || showRecentTrick || !myTurn || (game.phase !== "playing" && game.phase !== "trump-selection") || Boolean(mustUseIndicatorToCut && card.suit === game.reservedTrumpCard?.suit)} onClick={() => void act(game.phase === "trump-selection" ? "trump" : "play", { cardId: card.id })} />)}
                 {game.reservedTrumpCard && <CardTile card={game.reservedTrumpCard} disabled={busy || showRecentTrick || !myTurn || game.phase !== "playing"} hint="Trump indicator" onClick={() => void act("play", { cardId: game.reservedTrumpCard?.id })} />}
                 {game.hand.length === 0 && !game.reservedTrumpCard && <p className="online-muted">No cards remaining in your hand.</p>}
               </div>
               {game.phase === "trump-selection" && myTurn && <p className="online-hand-hint">Choose one card. Its suit will become trump for this round.</p>}
-              {game.phase === "playing" && myTurn && <p className="online-hand-hint">Select a card to play. Follow the lead suit when possible.</p>}
+              {game.phase === "playing" && myTurn && <p className="online-hand-hint">{mustUseIndicatorToCut ? "You cannot follow suit. Use your reserved trump indicator to cut and reveal trump." : "Select a card to play. Follow the lead suit when possible."}</p>}
             </div>
           </section>
         </div>
