@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PremiumCardBack, PremiumCardFace, PlayerAvatar, SeatedPlayerFigure } from "./PremiumVisuals";
 
 type Card = { id: string; suit: string; rank: string };
-type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean; isOnline?: boolean };
+type GamePlayer = { id: string; name: string; team: 0 | 1; isHost: boolean; isOnline?: boolean; cardCount?: number };
 export type GameView = {
   phase: "bidding" | "trump-selection" | "playing" | "complete" | "redeal";
   roundNumber: number;
@@ -143,7 +143,7 @@ export default function OnlineGame({ roomCode, playerId, sessionToken, game, isH
                 const isYou = index === game.yourPlayerIndex;
                 return (
                   <div className={`online-player team-${player.team === 0 ? "a" : "b"} ${active ? "active-turn" : ""} ${isYou ? "is-you" : ""}`} data-seat={`seat-${index}`} key={player.id}>
-                    <span className="online-player-avatar"><PlayerAvatar name={player.name} team={player.team} host={player.isHost} /></span><SeatedPlayerFigure team={player.team} />
+                    <span className="online-player-avatar"><PlayerAvatar name={player.name} team={player.team} host={player.isHost} /></span>{!isYou && <span className="opponent-card-fan" aria-label={`${player.cardCount ?? 0} cards`}>{Array.from({ length: Math.min(player.cardCount ?? 0, 5) }, (_, cardIndex) => <i key={cardIndex} />)}</span>}<SeatedPlayerFigure team={player.team} />
                     <span className="online-player-details"><strong>{player.name}{isYou ? " (You)" : ""}</strong><small>Team {player.team === 0 ? "A" : "B"}{player.isHost ? " · Host" : ""}</small></span>
                     <span className={`online-player-presence ${player.isOnline ? "online" : "offline"}`}>{player.isOnline ? "Online" : "Offline"}</span>
                     {active && <span className="online-turn-tag">NOW PLAYING</span>}
